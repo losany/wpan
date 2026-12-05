@@ -51,3 +51,9 @@ boot.*
 *.old
 *.orig
 
+
+# 临时脚本目录（安全测试/回归用）
+_sec/
+# 带后缀的备份，例如 Foo.java.bak_secfix
+*.bak_*
+
