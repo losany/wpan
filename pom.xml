@@ -26,8 +26,9 @@
 
   <licenses>
     <license>
-      <name>PolyForm Noncommercial License 1.0.0</name>
-      <url>https://polyformproject.org/licenses/noncommercial/1.0.0/</url>
+      <name>GNU Affero General Public License v3.0</name>
+      <url>https://www.gnu.org/licenses/agpl-3.0.html</url>
+      <comments>A commercial license is also available; see LICENSE.</comments>
       <distribution>repo</distribution>
     </license>
   </licenses>

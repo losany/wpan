@@ -14,7 +14,7 @@
 [![Vue](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white)](https://vuejs.org/)
 [![MySQL](https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white)](https://www.mysql.com/)
 [![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)](docker-compose.yml)
-[![License](https://img.shields.io/badge/License-Noncommercial-orange)](LICENSE)
+[![License](https://img.shields.io/badge/License-AGPL_v3-blue)](LICENSE)
 
 [原理](#这是什么) · [快速开始](#快速开始) · [凭据怎么拿](#wps-凭据怎么拿) · [开放 API](#开放-api) · [常见问题](#常见问题) · [在线预览](https://losany.github.io/wpan/)
 
@@ -636,7 +636,7 @@ KeepAlive 会定时探活，恢复后提示自动消失。
 <summary><b>用你自己的账号跑，会被 WPS 风控吗？</b></summary>
 
 请求频率和正常用网页端差不多，没有批量并发拉取。但**不要拿它做公开图床给人刷**——
-那会明显超出个人使用范围。项目协议也明确禁止商业用途。
+那会明显超出个人使用的合理范围，也可能触发云盘侧的风控。
 </details>
 
 ## 开发
@@ -739,7 +739,7 @@ WPan 是给人用的成品。两者互补。
 
 Issue 和 PR 都欢迎。改前端请保证 `npm run build` 通过，改后端请保证 `mvn clean package` 通过 —— CI 会同时跑这两步。
 
-提交 PR 即视为同意以 [PolyForm Noncommercial 1.0.0](LICENSE) 授权你的贡献。
+提交 PR 即视为同意以 [AGPL-3.0](LICENSE) 授权你的贡献。
 
 ## 作者
 
@@ -765,20 +765,37 @@ Issue 和 PR 都欢迎。改前端请保证 `npm run build` 通过，改后端�
 
 ## License
 
-[PolyForm Noncommercial 1.0.0](LICENSE) © losany
+[GNU Affero General Public License v3.0](LICENSE) © 2025-2026 losany
 
-| 用途 | 是否允许 |
+这是 **OSI 认证的开源协议**。你可以自由使用、修改、分发，包括用在商业环境里 —— 但有两个条件：
+
+| 你对代码做了什么 | 你的义务 |
 |:--|:--|
-| 自己部署、个人使用 | 允许 |
-| 学习、研究、教学 | 允许 |
-| 慈善 / 公益组织使用 | 允许 |
-| 评估是否购买商业授权 | 允许 |
-| 任何商业用途（含公司内部使用） | 不允许，需事先书面授权 |
-| 打包进商业产品 / 对外售卖服务 | 不允许 |
+| 自己部署用（个人或公司内部） | 不用公开任何东西 |
+| 修改后只自己用 | 同上 |
+| **修改后通过网络对外提供服务** | **必须公开你的修改**，同样以 AGPL 授权 |
+| 分发给别人 | 附上完整源码和协议 |
 
-商业授权请开 Issue 或在 [GitHub](https://github.com/losany) 联系作者。
+> 最后两条是 AGPL 和 GPL 的区别：**"通过网络提供服务"也算分发**。
+> 所以云厂商想拿它做托管服务又不开源，是不行的。
 
-> 这份协议不是 OSI 认可的开源许可（因为它限制商业使用），项目属于 **source-available**。
+### 商业授权
+
+如果你的公司不能接受 AGPL 的开源义务（比如改了代码但不想公开），可以联系作者获取**商业授权**：
+
+- 开 Issue：<https://github.com/losany/wpan/issues>
+- 或到 <https://github.com/losany> 找作者
+
+拿到商业授权后可以：闭源修改、二次分发、嵌入到商业产品里。
+
+### 关于 WPS
+
+本项目不包含金山办公的任何代码或资源。它只是用**你自己账号下的 Cookie** 调用公开可见的网页接口，
+所以：
+
+- 使用时仍然受你与金山办公之间的《WPS 用户协议》约束
+- 项目协议管的是"软件"，管不到"你和 WPS 的关系"
+- 别拿它做公开图床给人刷，那会超出个人使用的合理范围
 
 <div align="center">
 

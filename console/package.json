@@ -2,7 +2,7 @@
   "name": "wpan-console",
   "description": "WPan 前端 —— 玻璃拟态图床界面（Vue 3 + Vite）",
   "author": "losany <https://github.com/losany>",
-  "license": "SEE LICENSE IN ../LICENSE",
+  "license": "AGPL-3.0-only",
   "homepage": "https://github.com/losany/wpan",
   "repository": {
     "type": "git",
