@@ -4,23 +4,39 @@ setlocal
 cd /d "%~dp0"
 
 echo ============================================
-echo   Hutch - start
+echo   Hutch - self-hosted object storage
 echo ============================================
+echo.
 
-python -c "import sys; sys.exit(0)" >nul 2>&1
 if exist "application-local.yml" (
     echo [ok] application-local.yml found
 ) else (
-    echo [warn] application-local.yml not found - copy application-local.example.yml and fill in your secrets
+    if exist "..\application-local.yml" (
+        echo [ok] ..\application-local.yml found
+    ) else (
+        echo [warn] application-local.yml not found
+        echo        copy application-local.example.yml and fill in your DB password / tokens
+    )
+)
+
+if not exist "..\wps_profile.real.json" (
+    if not exist "wps_profile.real.json" (
+        echo [warn] wps_profile.real.json not found - copy wps_profile.example.json and fill in cookie / csrf
+    )
 )
 
 if not exist "target\hutch.jar" (
     echo [build] packaging ...
     call mvn -B -q -DskipTests package
+    if errorlevel 1 (
+        echo [error] build failed
+        pause
+        exit /b 1
+    )
 )
 
 echo [run] http://localhost:8080/
 start "" javaw -jar "target\hutch.jar" --server.port=8080
-timeout /t 6 /nobreak >nul
+timeout /t 8 /nobreak >nul
 start "" http://localhost:8080/
 endlocal
