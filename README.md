@@ -73,16 +73,15 @@ flowchart LR
 
 ## 吉祥物
 
-<img src="docs/mascot.svg" width="160" align="right" alt="PanBed 看板娘 小盘" />
+<img src="docs/mascot.svg" width="150" align="right" alt="PanBed 吉祥物 小盘" />
 
-**小盘** —— PanBed 的看板娘。
+**小盘** —— 一朵会笑的小云。
 
-青蓝色的双马尾是**云**，手里那张图是**床**，头顶飘着的小云说明她一直在线。
-发色从青到紫，正好是界面主题的配色。
+头顶那张图是「床」，云朵是「盘」，合起来就是 PanBed：把图片放进云里。
 
-她不只是摆设：站点图标、浏览器 favicon 用的都是她。
+配色取自界面主题（青 → 蓝 → 紫），站点的 favicon 用的就是它。
 
-<sub>矢量源文件在 [`docs/mascot.svg`](docs/mascot.svg)（5 KB），想改直接换。</sub>
+<sub>矢量源：<a href="docs/mascot.svg">docs/mascot.svg</a>（3.5 KB），改一发就换形象。</sub>
 
 <br clear="right" />
 
