@@ -27,6 +27,7 @@ public class PublicConfigController {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("allow_register", settings.getBool("allow_register", true));
         m.put("maintenance", settings.getBool("maintenance", false));
+        m.put("allowUserApikey", settings.getBool("allow_user_apikey", true));
         m.put("maintenance_msg", settings.get("maintenance_msg"));
         m.put("site_name", settings.get("site_name"));
         m.put("register_quota_mb", settings.getInt("register_quota_mb", 512));

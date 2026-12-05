@@ -18,6 +18,7 @@ public class SettingService {
     static {
         Map<String, String> d = new LinkedHashMap<>();
         d.put("allow_register", "true");
+        d.put("allow_user_apikey", "true");
         d.put("maintenance", "false");
         d.put("maintenance_msg", "系统维护中，请稍后再试");
         d.put("max_upload_mb", "20");

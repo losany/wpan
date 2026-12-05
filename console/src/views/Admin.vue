@@ -236,6 +236,10 @@
                 <button class="cb-switch" type="button" role="switch" :aria-checked="!!form.allow_register" @click="toggleSetting('allow_register')"><i></i></button>
               </div>
               <div class="setrow">
+                <div class="setinfo"><b>普通用户可用 API Key</b><small>关闭后只有管理员能创建开放平台密钥，普通用户的开放平台改为只读</small></div>
+                <button class="cb-switch" type="button" role="switch" :aria-checked="!!form.allow_user_apikey" @click="toggleSetting('allow_user_apikey')"><i></i></button>
+              </div>
+              <div class="setrow">
                 <div class="setinfo"><b>维护模式</b><small>开启后普通用户被拦截</small></div>
                 <button class="cb-switch" type="button" role="switch" :aria-checked="!!form.maintenance" @click="toggleSetting('maintenance')"><i></i></button>
               </div>
@@ -494,7 +498,7 @@ const auditActor = ref('')
 const auditKinds = ref([])
 
 /* 设置 */
-const form = reactive({ allow_register: true, maintenance: false, maintenance_msg: '', max_upload_mb: 20, register_quota_mb: 512, quota_free_mb: 512, quota_vip_mb: 10240, quota_svip_mb: 102400, site_name: '' })
+const form = reactive({ allow_register: true, allow_user_apikey: true, maintenance: false, maintenance_msg: '', max_upload_mb: 20, register_quota_mb: 512, quota_free_mb: 512, quota_vip_mb: 10240, quota_svip_mb: 102400, site_name: '' })
 const setBusy = ref(false)
 
 /* 监控 */
@@ -672,6 +676,7 @@ async function toggleSetting(key) {
   try {
     await api.adminSaveSettings({ [key]: next })
     if (key === 'allow_register') say(next ? '已开放注册' : '已关闭注册，仅管理员可建号')
+  if (key === 'allow_user_apikey') say(next ? '普通用户可创建 API Key' : '已收回普通用户的 API Key 权限')
     else say(next ? '已开启维护模式' : '已关闭维护模式')
   } catch (e) {
     form[key] = !next

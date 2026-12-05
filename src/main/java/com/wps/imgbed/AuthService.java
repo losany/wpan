@@ -65,6 +65,8 @@ public class AuthService {
 
     /** 首次启动自动建表（H2 / MySQL 通用） */
     private void ensureSchema(org.springframework.jdbc.core.JdbcTemplate jdbc) {
+        // 每一条 DDL 都单独 try：MySQL 8.0 不支持 "if not exists" 的 add column / create index，
+        // 一旦某条抛异常，后面的语句就不会执行了 —— 之前 email 列建不出来就是被前一条拖累的。
         try {
             jdbc.execute("create table if not exists app_user ("
                     + "id bigint auto_increment primary key, "
@@ -77,29 +79,36 @@ public class AuthService {
                     + "root_dir varchar(255), "
                     + "enabled boolean not null default true, "
                     + "created_at timestamp not null)");
-            jdbc.execute("create unique index if not exists uk_app_user_name on app_user(username)");
-            try { jdbc.execute("alter table app_user add column if not exists email varchar(160) null"); } catch (Exception ignore) {}
-            try { jdbc.execute("alter table app_user add column if not exists member_level varchar(16) default 'FREE'"); } catch (Exception ignore) {}
-            try { jdbc.execute("alter table app_user add column if not exists member_expire_at timestamp null"); } catch (Exception ignore) {}
-        } catch (Exception e) {
-            // 索引可能已存在，忽略
-        }
+        } catch (Exception ignore) {}
+
+        addColumnIfMissing(jdbc, "email", "varchar(160) null");
+        addColumnIfMissing(jdbc, "member_level", "varchar(16) default 'FREE'");
+        addColumnIfMissing(jdbc, "member_expire_at", "timestamp null");
+
+        // 唯一索引：先看 information_schema 里有没有，没有再建
+        try {
+            Integer idx = jdbc.queryForObject(
+                    "select count(*) from information_schema.statistics "
+                    + "where table_schema = database() and table_name = 'app_user' "
+                    + "and index_name = 'uk_app_user_name'", Integer.class);
+            if (idx == null || idx == 0) {
+                jdbc.execute("create unique index uk_app_user_name on app_user(username)");
+            }
+        } catch (Exception ignore) {}
     }
 
-    @PostConstruct
-    public void seedAdmin() {
-        if (users.countByUsername(adminUser) > 0) {
-            applyEmergencyReset();
-            return;
-        }
-        User u = new User();
-        u.setUsername(adminUser);
-        u.setPasswordHash(enc.encode(adminPass));
-        u.setDisplayName("管理员");
-        u.setRole("ADMIN");
-        u.setQuotaBytes(10L * 1024 * 1024 * 1024);
-        u.setRootDir("users/" + adminUser);
-        users.insert(u);
+    /** 列不存在才加。MySQL 8.0 不认 "add column if not exists"，只能自己查 */
+    private void addColumnIfMissing(org.springframework.jdbc.core.JdbcTemplate jdbc,
+                                    String column, String definition) {
+        try {
+            Integer has = jdbc.queryForObject(
+                    "select count(*) from information_schema.columns "
+                    + "where table_schema = database() and table_name = 'app_user' and column_name = ?",
+                    Integer.class, column);
+            if (has == null || has == 0) {
+                jdbc.execute("alter table app_user add column " + column + " " + definition);
+            }
+        } catch (Exception ignore) {}
     }
 
     /** 忘记密码时的后门：用 -Dwps.admin-reset-password=新密码 启动一次即可 */

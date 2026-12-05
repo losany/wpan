@@ -45,7 +45,11 @@
           <section id="getkey" class="sec">
             <h2>获取 API Key</h2>
             <p>切到 <a class="lnk" @click.prevent="view = 'keys'">我的密钥</a> 标签，点右上角「生成 API Key」。</p>
-            <div class="warn"><span class="wi">⚠️</span><div>Key 只在生成时显示一次。关闭弹窗后无法再次查看，只能重新生成。请立即保存到密码管理器或环境变量。</div></div>
+            <div v-if="!allowUserKey" class="warn"><span class="wi">🔒</span><div>
+              管理员已收回普通用户的 API Key 权限。文档和接口说明仍然可以查看，
+              但创建新 Key 会被拒绝；需要的话请联系管理员在「设置」里重新放开。
+            </div></div>
+            <div v-else class="warn"><span class="wi">⚠️</span><div>Key 只在生成时显示一次。关闭弹窗后无法再次查看，只能重新生成。请立即保存到密码管理器或环境变量。</div></div>
             <p>建议把它放进环境变量，避免硬编码到代码里：</p>
             <pre class="code mono">{{ envTabs }}</pre>
           </section>
@@ -385,6 +389,7 @@ const ks = ref([])
 const st = reactive({ total: 0, today: 0, success: 0, failed: 0 })
 const recent = ref([])
 const toast = ref('')
+const allowUserKey = ref(true)
 const busy = ref(false)
 const createOpen = ref(false)
 const keyName = ref('')
@@ -433,7 +438,16 @@ async function delKey(k) {
   try { await api.apiKeyDelete(k.id); say('已删除'); loadKeys() } catch (e) { say(e.message) }
 }
 
-onMounted(() => { loadKeys(); loadStats() })
+async function loadPublicConfig() {
+  try {
+    const r = await fetch('/api/public/config')
+    if (!r.ok) return
+    const d = await r.json()
+    if (d && typeof d.allowUserApikey === 'boolean') allowUserKey.value = d.allowUserApikey
+  } catch (e) { /* 拿不到就当可用 */ }
+}
+
+onMounted(() => { loadKeys(); loadStats(); loadPublicConfig() })
 </script>
 
 <style scoped>

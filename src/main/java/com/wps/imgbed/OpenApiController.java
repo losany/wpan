@@ -19,10 +19,11 @@ public class OpenApiController {
     private final ImageService svc;
     private final WpsClient wps;
     private final AuditService audit;
+    private final SettingService settings;
 
     public OpenApiController(ApiKeyService keys, AuthService auth, JwtUtil jwt,
                              UserMapper users, ImageService svc, WpsClient wps,
-                             AuditService audit) {
+                             AuditService audit, SettingService settings) {
         this.keys = keys;
         this.auth = auth;
         this.jwt = jwt;
@@ -30,6 +31,7 @@ public class OpenApiController {
         this.svc = svc;
         this.wps = wps;
         this.audit = audit;
+        this.settings = settings;
     }
 
     /* ---------- 鉴权 ---------- */
@@ -91,6 +93,10 @@ public class OpenApiController {
     @PostMapping("/api/apikeys")
     public Map<String, Object> create(@RequestBody Map<String, Object> body, HttpServletRequest req) {
         User me = byJwt(req);
+        // 普通用户建 Key 受管理员开关控制；管理员自己不受限
+        if (!isAdmin(me) && !settings.getBool("allow_user_apikey", true)) {
+            throw new WpsException("管理员没有开放 API Key 权限，请联系管理员", 403);
+        }
         String name = body.get("name") == null ? "" : String.valueOf(body.get("name")).trim();
         Map<String, Object> r = keys.create(me.getId(), name);
         audit.write(me.getId(), me.getUsername(), "KEY_CREATE", "APIKEY", String.valueOf(r.get("id")), name, ip(req));
