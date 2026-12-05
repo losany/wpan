@@ -74,6 +74,8 @@ public class SetupController {
         String password = str(body.get("adminPassword"));
         String cookie = str(body.get("wpsCookie"));
         String csrf = str(body.get("wpsCsrf"));
+        // csrf 就藏在 cookie 里（csrf=xxx），没单独填就自动摘出来
+        if (csrf.isEmpty()) csrf = extractCsrf(cookie);
         String groupId = str(body.get("groupId"));
 
         boolean withWps = !cookie.isBlank() && !csrf.isBlank();
@@ -118,6 +120,16 @@ public class SetupController {
     private String matcherQuote(String key, String val) {
         String safe = val.replace("\\", "\\\\").replace("\"", "\\\"");
         return "\"" + key + "\" : \"" + safe + "\"";
+    }
+
+    /** 从整行 Cookie 里摘 csrf 的值；摘不到返回空串 */
+    private static String extractCsrf(String cookie) {
+        if (cookie == null || cookie.isEmpty()) return "";
+        for (String seg : cookie.split(";")) {
+            String kv = seg.trim();
+            if (kv.startsWith("csrf=")) return kv.substring(5).trim();
+        }
+        return "";
     }
 
     private static String str(Object o) {
