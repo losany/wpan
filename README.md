@@ -10,77 +10,98 @@
 [![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.3-6DB33F?logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
 [![Vue](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white)](https://vuejs.org/)
 [![MySQL](https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white)](https://www.mysql.com/)
+[![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)](docker-compose.yml)
 [![License](https://img.shields.io/badge/License-MIT-8A2BE2)](LICENSE)
-[![PRs](https://img.shields.io/badge/PRs-welcome-ff69b4)](#)
+
+[Docker 部署](#docker-部署) · [本地运行](#本地运行) · [配置](#配置) · [接口](#接口速览) · [常见问题](#常见问题)
 
 </div>
 
 ---
 
-## 这是什么
+## 为什么做这个
 
-一个把网盘（WPS 云盘）当成对象存储来用的自建服务：上传、预览、分享、批量整理都在浏览器里完成，图片走服务端缩略图，列表再长也不卡。
+网盘的 API 能存文件，但没有管理界面；对象存储有 SDK，但要花钱、要配 CDN、要写一堆上传逻辑。
 
-不用买 OSS，不用配 CDN，一个 jar + 一个 MySQL 就能跑。
+Hutch 把两头接起来：**底层用网盘当存储**，**上层给你一个像样的文件管理器**。一个 jar、一个 MySQL 就能跑，图片走服务端缩略图，几千张也不卡。
+
+- 不想为图床单独买 OSS 的人
+- 手上的网盘空间闲着，想拿来做图床 / 附件仓库
+- 需要给团队一个能上传、能分享、能按目录整理的地方，但不想运维一套分布式存储
+
+## 架构
+
+```mermaid
+flowchart LR
+    B[浏览器] -->|/api 增删改查| A[Hutch<br/>Spring Boot]
+    B -->|/view?w=560 缩略图| A
+    A --> M[(MySQL<br/>用户 / 审计 / 设置)]
+    A --> C1[内存缓存<br/>LRU]
+    A --> C2[磁盘缓存<br/>缩略图 512 MB]
+    A -.->|凭据探活| K[KeepAlive]
+    A -->|上传 / 下载 / 批量任务| S[网盘对象存储]
+    C1 --> A
+    C2 --> A
+
+    style A fill:#1f2937,stroke:#60a5fa,color:#fff
+    style S fill:#111827,stroke:#9ca3af,color:#fff
+```
 
 ## 特性
 
-| | |
-|---|---|
-| **玻璃界面** | 文件夹是拟态玻璃卡片，悬停展开纸片预览；深浅双主题、四套调色板 |
-| **批量操作** | 多选 / 全选 / 拖拽移动 / 右键菜单，50 个文件一次请求约 0.5 秒 |
-| **缩略图** | 服务端 `?w=` 缩放，内存 + 磁盘两级缓存，重启不丢，512 MB 上限自动 LRU |
-| **大图查看** | 渐进加载、缩放、旋转、键盘切换、原图直链 |
-| **分享页** | 独立 `/share` 路由，可选带 token，访客不需要账号 |
-| **开放接口** | `/api/open/*` S3 风格，脚本和第三方可直接调用 |
-| **性能模式** | 一键关掉所有 backdrop-filter，低端机 / 远程桌面也不掉帧 |
-| **管理后台** | 用户、审计、设置、公告、监控、凭据探活与热加载 |
+| | 能力 | 说明 |
+|:--|:--|:--|
+| 🪟 | **玻璃界面** | 文件夹是拟态玻璃卡片，悬停展开纸片预览；深浅双主题 + 四套调色板 |
+| ⚡ | **批量操作** | 多选 / 全选 / 拖拽移动 / 右键菜单，50 个文件一次请求约 0.5 秒 |
+| 🖼 | **缩略图** | 服务端 `?w=` 缩放，内存 + 磁盘两级缓存，重启不丢，超限自动 LRU |
+| 🔍 | **大图查看** | 渐进加载、缩放、旋转、键盘切换、原图直链 |
+| 🔗 | **分享页** | 独立 `/share` 路由，可选带 token，访客无需账号 |
+| 🔌 | **开放接口** | `/api/open/*` S3 风格，脚本和第三方可直接调用 |
+| 🪶 | **性能模式** | 一键关闭所有 backdrop-filter，低端机 / 远程桌面也不掉帧 |
+| 🛠 | **管理后台** | 用户、审计、设置、公告、监控、凭据探活与热加载 |
 
-## 快速开始
-
-```bash
-# 1. 前端
-cd console && npm install && npm run build && cd ..
-
-# 2. 打包（前端产物会打进 jar）
-mvn -DskipTests package
-
-# 3. 运行
-java -jar target/hutch.jar
-```
-
-打开 <http://localhost:8080>，默认账号 `admin / admin123`，**登录后第一件事就是改密码**。
-
-> Windows 用户可以直接双击 `start.bat`，它会检查配置、按需构建、自动开浏览器。
-
-**环境要求**：JDK 21+ · Maven 3.9+ · Node 18+ · MySQL 8（库名 `wpsoss`）
-
-## 快速开始 · Docker
+## Docker 部署
 
 ```bash
-cp .env.example .env      # 改一下 JWT_SECRET / ADMIN_PASSWORD
+cp .env.example .env          # 改 JWT_SECRET / ADMIN_PASSWORD
 docker compose up -d --build
 ```
 
-打开 <http://localhost:8080>。MySQL 会自动建库，表在应用启动时自动创建。
+打开 <http://localhost:8080>。MySQL 自动建库，表由应用启动时创建，**不需要 init.sql**。
 
 | 项 | 说明 |
 |:--|:--|
-| 端口 | 默认 `8080`，改 `.env` 里的 `APP_PORT` |
-| 数据卷 | `db`（MySQL 数据）、`thumb`（缩略图缓存） |
-| 网盘凭据 | 把 `wps_profile.real.json` 放项目根，取消 `docker-compose.yml` 里那行挂载的注释 |
-| 健康检查 | 容器内置 `GET /api/health`，30 秒一次 |
-
-常用命令：
+| 端口 | 默认 `8080`，改 `.env` 的 `APP_PORT` |
+| 数据卷 | `db`（MySQL 数据）· `thumb`（缩略图缓存） |
+| 网盘凭据 | 把 `wps_profile.real.json` 放项目根，取消 `docker-compose.yml` 里的挂载注释 |
+| 健康检查 | 内置 `GET /api/health`，30 秒一次 |
 
 ```bash
-docker compose logs -f app     # 看日志
-docker compose pull            # 拉新镜像（自己构建的话跳过）
-docker compose down            # 停止（数据卷保留）
-docker compose down -v         # 停止并删除数据
+docker compose logs -f app     # 日志
+docker compose down            # 停止（数据保留）
+docker compose down -v         # 停止并清空数据
 ```
 
-镜像分三段构建：Node 编前端 → Maven 打 jar → JRE 跑，最终镜像基于 `temurin:21-jre-alpine`，非 root 用户运行，`MaxRAMPercentage=75` 自动跟随容器内存限制。
+镜像三段构建：Node 编前端 → Maven 打 jar → JRE 运行，基于 `temurin:21-jre-alpine`，非 root，`MaxRAMPercentage=75` 跟随容器内存。
+
+## 本地运行
+
+需要 **JDK 21+ · Maven 3.9+ · Node 18+ · MySQL 8**（库名 `wpsoss`）。
+
+```bash
+# 前端
+cd console && npm install && npm run build && cd ..
+
+# 打包（前端产物会打进 jar）
+mvn -DskipTests package
+
+# 运行
+java -jar target/hutch.jar
+```
+
+默认账号 `admin / admin123`，**登录后第一件事就是改密码**。
+
+> Windows 可直接双击 `start.bat`：检查配置 → 按需构建 → 自动开浏览器。
 
 ## 配置
 
@@ -97,7 +118,7 @@ wps:
   admin-password: 你的新密码
 ```
 
-也可以用环境变量直接覆盖：
+也可以用环境变量覆盖：
 
 | 变量 | 作用 | 默认 |
 |:--|:--|:--|
@@ -107,18 +128,65 @@ wps:
 | `VIEW_TOKEN` | 图片预览与分享 token | `hutch` |
 | `JWT_SECRET` | 登录签名密钥 | 占位值，**必须改** |
 | `ADMIN_PASSWORD` | 初始管理员密码 | `admin123` |
+| `WPS_PROFILE` | 网盘凭据文件路径 | `wps_profile.real.json` |
+| `THUMB_CACHE_DIR` | 缩略图缓存目录 | `.viewcache/thumb` |
 
-网盘凭据放在 `wps_profile.real.json`（格式见 `wps_profile.example.json`）。这个文件含 cookie，已在 `.gitignore` 中排除。
+网盘凭据放 `wps_profile.real.json`（格式见 `wps_profile.example.json`），里面是 cookie，已在 `.gitignore` 排除。
 
 ## 接口速览
 
 | 方法 | 路径 | 说明 |
 |:--|:--|:--|
 | `GET` | `/view/{path}?w=560` | 图片代理 + 缩略图 |
+| `GET` | `/api/health` | 健康检查（容器 probe 用） |
 | `GET` | `/api/files?path=` | 列目录 |
-| `POST` | `/api/files/move` | 批量移动（一次请求多个文件） |
+| `POST` | `/api/files/move` | 批量移动（一次多个文件） |
 | `GET` | `/api/share/info?p=&t=` | 分享页元信息 |
 | `POST` | `/api/open/upload` | S3 风格上传 |
+
+## 开发
+
+```bash
+# 后端热启动
+mvn spring-boot:run
+
+# 前端（Vite 代理到 8080）
+cd console && npm run dev
+```
+
+前端构建产物输出到 `src/main/resources/static`，打包时会被一起塞进 jar。
+
+## 常见问题
+
+<details>
+<summary><b>缩略图缓存在哪，会占多大？</b></summary>
+
+默认 `.viewcache/thumb`，单张 25–60 KB，上限 512 MB，14 天过期，每次写入自动 LRU 清理。Docker 里挂在 `thumb` 卷。
+</details>
+
+<details>
+<summary><b>批量移动为什么不是瞬时的？</b></summary>
+
+先调网盘的批量任务接口（通常 0.5 秒内返回），返回后校验文件是否真的位移；如果没有，退回「下载 → 上传 → 删除」的兜底路径，大文件会慢一些。
+</details>
+
+<details>
+<summary><b>能不能不用 MySQL？</b></summary>
+
+可以。`application.yml` 里有 H2 的注释配置，切过去就是单文件数据库，适合单人使用。
+</details>
+
+<details>
+<summary><b>忘记管理员密码怎么办？</b></summary>
+
+用 `ADMIN_PASSWORD` 环境变量重启一次即可重置（首次启动或密码为空时生效）；也可以直接改数据库 `app_user` 表。
+</details>
+
+<details>
+<summary><b>为什么没有截图中……</b></summary>
+
+作者的照片在实例里，不便公开。你可以 `docker compose up` 后自己看，或者 PR 一张截图。
+</details>
 
 ## 项目结构
 
@@ -126,7 +194,7 @@ wps:
 <summary>展开</summary>
 
 ```
-console/                Vue 3 前端（构建到 src/main/resources/static）
+console/                 Vue 3 前端（构建到 src/main/resources/static）
 src/main/java/com/wps/imgbed/
   ApiController        /view 图片代理与缩略图
   FileController       文件 CRUD / 移动 / 分享
@@ -137,15 +205,15 @@ src/main/java/com/wps/imgbed/
 src/main/resources/
   application.yml      配置（敏感项全是环境变量占位）
   static/              前端构建产物
+Dockerfile             三段构建
+docker-compose.yml     app + MySQL
 ```
 
 </details>
 
-## 说明
+## 贡献
 
-- 仓库内**不含**任何真实密钥、cookie 或数据库密码
-- 敏感配置一律通过环境变量或项目外文件注入
-- 生产部署请自行替换 `JWT_SECRET` 与 `ADMIN_PASSWORD`
+Issue 和 PR 都欢迎。改前端请先 `npm run build`，改后端请保证 `mvn package` 通过——CI 会同时跑这两步。
 
 ## License
 
@@ -154,5 +222,7 @@ src/main/resources/
 <div align="center">
 
 **如果这个项目对你有用，点个 Star ⭐**
+
+<sub>Built with Spring Boot & Vue · 用玻璃做的文件柜</sub>
 
 </div>
