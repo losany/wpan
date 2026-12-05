@@ -4,85 +4,73 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>WPan · 把 WPS 云空间变成你的图床</title>
-<meta name="description" content="WPan 是一个自建图床：把图片存进你自己的 WPS 云空间，单 jar 部署，只要一个 MySQL，不用买 OSS、不用配 CDN。" />
+<meta name="description" content="WPan 是一个自建图床：把图片存进你自己的 WPS 云空间，单 jar 部署，只要一个 MySQL，不用买 OSS、不用配 CDN。AGPL-3.0 开源。" />
 <meta property="og:title" content="WPan · 把 WPS 云空间变成你的图床" />
 <meta property="og:description" content="单 jar 部署 · 玻璃拟态界面 · 服务端缩略图 · 开放 API" />
 <meta property="og:image" content="./screenshot-light.png" />
 <link rel="icon" type="image/png" href="./logo-256.png" />
 <style>
   :root {
-    --bg: #f6f7f9;
-    --fg: #1a1f2b;
-    --dim: #6b7383;
-    --card: #ffffff;
-    --rim: #e8ebf0;
-    --accent: #4f6df5;
-    --accent-soft: #eef1ff;
-    --code-bg: #1a1f2b;
-    --code-fg: #e6e9ef;
+    --bg: #f6f7f9; --fg: #1a1f2b; --dim: #6b7383; --faint: #98a0b0;
+    --card: #ffffff; --rim: #e8ebf0; --accent: #4f6df5; --accent-soft: #eef1ff;
+    --code-bg: #1a1f2b; --code-fg: #e6e9ef; --well: #f0f3f7;
+    --gold: #b9954e;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #0f1218;
-      --fg: #e8ecf3;
-      --dim: #8b93a3;
-      --card: #161b23;
-      --rim: #232a35;
-      --accent: #7d94ff;
-      --accent-soft: #1a2130;
-      --code-bg: #0b0e13;
-      --code-fg: #d6dae3;
+      --bg: #0f1218; --fg: #e8ecf3; --dim: #8b93a3; --faint: #6b7383;
+      --card: #161b23; --rim: #232a35; --accent: #7d94ff; --accent-soft: #1a2130;
+      --code-bg: #0b0e13; --code-fg: #d6dae3; --well: #1b212b; --gold: #d4b877;
     }
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    background: var(--bg);
-    color: var(--fg);
+    background: var(--bg); color: var(--fg);
     font: 15px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
           "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
     -webkit-font-smoothing: antialiased;
   }
   .wrap { max-width: 920px; margin: 0 auto; padding: 0 22px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font: 12.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: var(--well); padding: 1px 5px; border-radius: 5px;
+  }
 
-  header { text-align: center; padding: 64px 0 40px; }
+  header { text-align: center; padding: 62px 0 38px; }
   .logo { width: 88px; height: 88px; object-fit: contain; }
   h1 { font-size: 32px; letter-spacing: 1px; margin: 14px 0 8px; }
   .tagline { font-size: 17px; color: var(--dim); }
-  .sub { font-size: 13.5px; color: var(--dim); margin-top: 6px; }
-
+  .sub { font-size: 13.5px; color: var(--faint); margin-top: 6px; }
   .badges { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 22px 0 26px; }
   .badge {
     font-size: 12px; padding: 5px 11px; border-radius: 999px;
     background: var(--card); border: 1px solid var(--rim); color: var(--dim);
   }
-
   .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
   .btn {
     display: inline-flex; align-items: center; gap: 7px;
     padding: 11px 22px; border-radius: 11px; font-size: 14px; font-weight: 600;
     text-decoration: none; transition: transform .12s ease, opacity .12s ease;
   }
-  .btn:hover { transform: translateY(-1px); opacity: .9; }
+  .btn:hover { transform: translateY(-1px); opacity: .9; text-decoration: none; }
   .btn-primary { background: var(--fg); color: var(--bg); }
   .btn-ghost { background: var(--card); color: var(--fg); border: 1px solid var(--rim); }
 
-  section { padding: 44px 0; }
+  section { padding: 42px 0; }
   h2 { font-size: 21px; margin-bottom: 6px; }
   .lead { color: var(--dim); font-size: 14px; margin-bottom: 22px; }
 
   .shot {
-    border-radius: 16px; overflow: hidden;
-    border: 1px solid var(--rim); background: var(--card);
-    box-shadow: 0 16px 44px rgba(15, 23, 42, .10);
+    border-radius: 16px; overflow: hidden; border: 1px solid var(--rim);
+    background: var(--card); box-shadow: 0 16px 44px rgba(15, 23, 42, .10);
   }
   .shot img { display: block; width: 100%; height: auto; }
-  .shot-note { text-align: center; font-size: 12.5px; color: var(--dim); margin-top: 12px; }
+  .shot-note { text-align: center; font-size: 12.5px; color: var(--faint); margin-top: 12px; }
 
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 14px; }
-  .feat {
-    background: var(--card); border: 1px solid var(--rim);
-    border-radius: 14px; padding: 18px 18px 16px;
-  }
+  .feat { background: var(--card); border: 1px solid var(--rim); border-radius: 14px; padding: 18px 18px 16px; }
   .feat h3 { font-size: 14.5px; margin-bottom: 6px; }
   .feat p { font-size: 13px; color: var(--dim); line-height: 1.65; }
 
@@ -94,17 +82,66 @@
   pre .c { color: #6b7a90; }
 
   table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--rim); }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--rim); vertical-align: top; }
   th { color: var(--dim); font-weight: 600; font-size: 12.5px; }
   tr:last-child td { border-bottom: none; }
   .tbl { background: var(--card); border: 1px solid var(--rim); border-radius: 14px; overflow: hidden; }
 
-  footer {
-    text-align: center; padding: 46px 0 60px;
-    color: var(--dim); font-size: 12.5px;
+  /* 步骤列表 */
+  .steps { list-style: none; display: grid; gap: 12px; counter-reset: s; }
+  .steps li {
+    counter-increment: s; position: relative; padding: 14px 16px 14px 52px;
+    background: var(--card); border: 1px solid var(--rim); border-radius: 13px; font-size: 13.5px;
   }
-  footer a { color: var(--accent); text-decoration: none; }
-  footer a:hover { text-decoration: underline; }
+  .steps li::before {
+    content: counter(s); position: absolute; left: 15px; top: 13px;
+    width: 24px; height: 24px; border-radius: 50%;
+    display: grid; place-items: center; font-size: 12px; font-weight: 700;
+    background: var(--accent-soft); color: var(--accent);
+  }
+  .steps li > b { display: block; font-size: 14px; margin-bottom: 3px; }
+  .steps span { color: var(--dim); }
+  .steps span b, .callout b.inline { display: inline; font-weight: 600; color: var(--fg); }
+
+  .callout {
+    margin-top: 16px; padding: 14px 16px; border-radius: 13px; font-size: 13px;
+    line-height: 1.7; border: 1px solid var(--rim); background: var(--card);
+  }
+  .callout.warn { border-color: #f0c9a0; background: rgba(245, 158, 11, .06); }
+  .callout.ok { border-color: #b7e0c4; background: rgba(22, 163, 74, .06); }
+  @media (prefers-color-scheme: dark) {
+    .callout.warn { border-color: #5a4325; background: rgba(245, 158, 11, .09); }
+    .callout.ok { border-color: #2b5240; background: rgba(34, 197, 94, .09); }
+  }
+  .callout > b:first-child { display: block; margin-bottom: 5px; }
+
+  /* 勋章 */
+  .awards { display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; }
+  .award {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 7px 14px 7px 11px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 500; color: var(--dim);
+    background: linear-gradient(180deg, rgba(255,255,255,.97), rgba(243,246,251,.9));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 1px rgba(201,210,226,.55),
+                0 2px 6px rgba(15,23,42,.05);
+  }
+  .award i { color: var(--gold); font-style: normal; font-size: 13px; }
+  @media (prefers-color-scheme: dark) {
+    .award {
+      color: #b6bfd0;
+      background: linear-gradient(180deg, rgba(43,49,61,.93), rgba(29,34,44,.88));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.07), inset 0 0 0 1px rgba(96,108,130,.42),
+                  0 2px 6px rgba(0,0,0,.25);
+    }
+  }
+
+  footer { text-align: center; padding: 28px 0 58px; color: var(--faint); font-size: 12.5px; }
+  footer p + p { margin-top: 9px; }
+  .qq {
+    display: inline-block; margin-top: 4px; padding: 5px 13px; border-radius: 999px;
+    background: var(--well); color: var(--dim); font-size: 12.5px;
+  }
+  .qq b { color: var(--fg); }
 </style>
 </head>
 <body>
@@ -126,15 +163,15 @@
 
   <div class="cta">
     <a class="btn btn-primary" href="https://github.com/losany/wpan">查看源码</a>
-    <a class="btn btn-ghost" href="https://github.com/losany/wpan#3-分钟跑起来">3 分钟部署</a>
+    <a class="btn btn-ghost" href="https://github.com/losany/wpan#快速开始">三步部署</a>
   </div>
 </header>
 
 <section class="wrap">
   <div class="shot">
-    <img src="./demo.gif" alt="WPan 操作演示：浏览文件夹、多选、右键菜单" />
+    <img src="./demo.gif" alt="WPan 操作演示：进入文件夹、多选、右键菜单、查看大图" />
   </div>
-  <p class="shot-note">浏览文件夹 → 多选文件 → 右键菜单，实时录制</p>
+  <p class="shot-note">进入文件夹 → 多选 → 右键菜单 → 打开大图（实时录制，未剪辑）</p>
 </section>
 
 <section class="wrap">
@@ -152,48 +189,95 @@
 
 <section class="wrap">
   <h2>能做什么</h2>
-  <p class="lead">日常使用和技术特性分开列，各看各的。</p>
+  <p class="lead">从传图到管人，一套界面里都有。</p>
   <div class="grid">
     <div class="feat">
       <h3>拖拽上传 · 三种链接</h3>
-      <p>拖进去就传，每张图给你直链、Markdown、HTML 三种格式，点一下复制。</p>
+      <p>拖进去就传，每张图给直链、Markdown、HTML 三种格式，点一下复制。</p>
     </div>
     <div class="feat">
       <h3>缩略图不卡</h3>
-      <p>服务端按需缩放，同一张图按 160/480/560/1200 分宽度缓存，几千张图也顺。</p>
+      <p>服务端按需缩放，按 160/480/560/1200 分宽度缓存，几千张图也顺。</p>
     </div>
     <div class="feat">
       <h3>批量操作</h3>
       <p>移动、删除一次请求处理 N 个文件，50 个约 0.5 秒。</p>
     </div>
     <div class="feat">
-      <h3>玻璃拟态界面</h3>
-      <p>深浅双主题，跟随系统切换；低端机可以一键关掉毛玻璃。</p>
+      <h3>账号与头像</h3>
+      <p>JWT 登录、角色区分、每人配额、审计日志；账号可设头像，自动裁成方形。</p>
     </div>
     <div class="feat">
-      <h3>多用户与配额</h3>
-      <p>JWT 登录、角色区分、每人配额、审计日志，够小团队用。</p>
+      <h3>玻璃拟态界面</h3>
+      <p>深浅双主题跟随系统，低端机可一键关掉毛玻璃。</p>
     </div>
     <div class="feat">
       <h3>开放 API</h3>
-      <p>API Key 鉴权的 REST，上传、列目录、删除、取直链都有。</p>
+      <p>API Key 鉴权的 REST，上传、列目录、删除、取直链都有，脚本可直接接。</p>
     </div>
   </div>
 </section>
 
-<section class="wrap">
-  <h2>三分钟跑起来</h2>
-  <p class="lead">需要 Docker 和 Docker Compose v2。</p>
+<section class="wrap" id="start">
+  <h2>三步跑起来</h2>
+  <p class="lead">约 10 分钟，其中 6 分钟在等 Docker 构建镜像。需要 Docker 和 Compose v2。</p>
 <pre><span class="c"># 1. 拿代码</span>
 git clone https://github.com/losany/wpan.git &amp;&amp; cd wpan
 
 <span class="c"># 2. 生成配置（改一下 JWT_SECRET 和 ADMIN_PASSWORD）</span>
 cp .env.example .env
 
-<span class="c"># 3. 启动</span>
+<span class="c"># 3. 启动（首次构建 3~6 分钟）</span>
 docker compose up -d --build
 
-<span class="c"># 打开 http://localhost:8080</span></pre>
+<span class="c"># 打开 http://localhost:8080，用 admin + 你设的密码登录</span></pre>
+</section>
+
+<section class="wrap" id="cookie">
+  <h2>怎么拿 WPS Cookie</h2>
+  <p class="lead">整个部署里唯一的门槛 —— 但只需要复制一样东西。</p>
+
+  <ol class="steps">
+    <li>
+      <b>确认已经登录</b>
+      <span>浏览器打开 <a href="https://drive.kdocs.cn">drive.kdocs.cn</a>，能看到自己的文件列表就行。</span>
+    </li>
+    <li>
+      <b>打开开发者工具</b>
+      <span>按 <code>F12</code>，切到 <b>Network</b> 标签，按 <code>F5</code> 刷新页面。</span>
+    </li>
+    <li>
+      <b>点一个请求</b>
+      <span>左侧列表里找域名是 <code>drive.kdocs.cn</code> 的请求，名字带 <code>api</code> 的更好。列表空就等两秒或先点开一个文件夹。</span>
+    </li>
+    <li>
+      <b>复制 Cookie</b>
+      <span>右侧选 <b>Headers</b>，往下找 <b>Request Headers</b> 里的 <code>Cookie:</code> 这一行，整行复制（几百个字符，正常）。</span>
+    </li>
+    <li>
+      <b>粘进去保存</b>
+      <span>回到 WPan，粘进「后台 → 设置 → 云端凭据」的 Cookie 框，保存。立即生效，不用重启。</span>
+    </li>
+  </ol>
+
+  <div class="callout warn">
+    <b>最容易踩的坑</b>
+    要的是 <b>Request Headers</b> 里的 <code>Cookie</code>，
+    不是 Response Headers 里的 <code>Set-Cookie</code> —— 后者是服务器返回的，格式不一样，粘了用不了。
+  </div>
+
+  <div class="callout ok">
+    <b>csrf 不用管</b>
+    它就在 Cookie 里（<code>csrf=xxxx</code> 那个字段），程序会自动摘出来。
+    空间 ID 也可以留空，会用配置里的默认值。
+  </div>
+
+  <div class="callout">
+    <b>怎么确认拿对了</b>
+    保存后看页面右上角：显示容量数字（比如 <code>无限制 401.5 MB</code>）就是对了；
+    顶部出现红色「云端离线」就是没拿对。
+    也可以访问 <code>/api/health</code> 看 <code>wpsAuth</code> 是不是 <code>ok</code>。
+  </div>
 </section>
 
 <section class="wrap">
@@ -205,16 +289,23 @@ docker compose up -d --build
   </div>
 </section>
 
-<footer>
+<section class="wrap">
+  <div class="awards">
+    <span class="award"><i>⚡</i>单 jar 部署</span>
+    <span class="award"><i>☁</i>WPS 云盘存储</span>
+    <span class="award"><i>✓</i>数据自己拿</span>
+    <span class="award"><i>⚖</i>AGPL-3.0 开源</span>
+  </div>
+</section>
+
+<footer class="wrap">
   <p>
     <a href="https://github.com/losany/wpan">GitHub</a> ·
     <a href="https://github.com/losany/wpan#部署详解">部署文档</a> ·
-    <a href="https://github.com/losany/wpan/blob/main/LICENSE">License</a>
+    <a href="https://github.com/losany/wpan/blob/main/LICENSE">AGPL-3.0</a>
   </p>
-  <p style="margin-top: 10px">
-    交流群 <b>QQ 1136671491</b>
-  </p>
-  <p style="margin-top: 8px">Made by <a href="https://github.com/losany">losany</a> · Spring Boot &amp; Vue</p>
+  <p><span class="qq">交流群 <b>QQ 1136671491</b></span></p>
+  <p>Made by <a href="https://github.com/losany">losany</a> · Spring Boot &amp; Vue · 用玻璃做的文件柜</p>
 </footer>
 
 </body>
