@@ -119,6 +119,16 @@ public class ImageService {
 
     /* ---------- 列表 ---------- */
 
+    /** 相对路径是不是一个存在的目录（走 resolveDir，和 /api/files 同一套前缀逻辑） */
+    public boolean isDir(String dir) {
+        try {
+            String pid = wps.resolve(resolveDir(dir), false);
+            return pid != null;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     public List<Map<String, Object>> list(String dir) {
         String pid = wps.resolve(resolveDir(dir), false);
         if (pid == null) return List.of();

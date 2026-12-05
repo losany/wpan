@@ -152,7 +152,18 @@ public class FileController {
         User u = ownerOf(me(req), asUser);
         String full = userPath(u, dir);
         FileItem it = svc.stat(full, name);
-        if (it == null || it.dir()) throw new WpsException("文件不存在", 404);
+        if (it == null) throw new WpsException("文件不存在", 404);
+
+        // 文件夹：不返回直链（目录没有"直链"），只给分享链接
+        if (it.dir()) {
+            String key = (full + "/" + name).replaceAll("^/+", "");
+            Map<String, Object> dm = new LinkedHashMap<>();
+            dm.put("name", name);
+            dm.put("dir", true);
+            dm.put("objectPath", key);
+            dm.put("share", "/share?p=" + key + "&t=" + props.getViewToken());
+            return dm;
+        }
 
         String link = svc.permanentLink(it.id());
         String key = full + "/" + name;

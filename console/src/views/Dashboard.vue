@@ -1357,6 +1357,7 @@ function buildCtx(kind, target) {
     return [
       { id: 'open', label: '打开', icon: FolderOpen, hint: 'Enter' },
       { id: 'upload', label: '上传到此处', icon: UploadCloud },
+      { id: 'share', label: '分享文件夹', icon: Share2 },
       { id: 'rename', label: '重命名', icon: Pencil },
       { id: 'delete', label: '删除文件夹', icon: Trash2, danger: true }
     ]
@@ -1444,7 +1445,9 @@ function openViewer(it) {
 async function shareFile(it) {
   try {
     const r = await api.link(path.value || '', it.name, asUser.value || undefined)
-    const rel = r.share || ('/share?p=' + encodeURIComponent(r.objectPath) + '&t=wpan')
+    let rel = r.share || ('/share?p=' + encodeURIComponent(r.objectPath) + '&t=wpan')
+    // 文件夹带上标记，后端就不用猜了
+    if (r.dir) rel += '&dir=1'
     const url = location.origin + '/#' + rel
     const ok = await copyText(url)
     if (ok) {

@@ -22,6 +22,48 @@
         <p class="cb-faint">链接可能已失效，或文件已被移动、删除。</p>
       </div>
 
+      <section v-else-if="info.type === 'dir'" class="cb-pane sh-card">
+        <div class="sh-dirhead">
+          <span class="sh-diricon"><FolderOpen :size="20" :stroke-width="2.2" /></span>
+          <div class="sh-dirmeta">
+            <b :title="info.name">{{ info.name }}</b>
+            <span class="cb-faint">
+              {{ info.count }} 个文件<template v-if="info.imageCount"> · {{ info.imageCount }} 张图片</template>
+            </span>
+          </div>
+        </div>
+
+        <div v-if="!info.items || !info.items.length" class="sh-empty">
+          这个文件夹里还没有文件
+        </div>
+
+        <div v-else class="sh-grid">
+          <a
+            v-for="it in info.items"
+            :key="it.name"
+            class="sh-cell"
+            :href="it.view"
+            target="_blank"
+            rel="noopener"
+            :title="it.name"
+          >
+            <span class="sh-thumb">
+              <img v-if="it.image" :src="it.view + '&w=480'" :alt="it.name" loading="lazy" decoding="async" />
+              <span v-else class="sh-ext">{{ (it.ext || 'FILE').toUpperCase() }}</span>
+            </span>
+            <span class="sh-cellname">{{ it.name }}</span>
+          </a>
+        </div>
+
+        <div class="sh-actions">
+          <button class="cb-btn cb-btn-sm" type="button" @click="copyShare">
+            <Link2 :size="14" :stroke-width="2.4" /><span>复制分享链接</span>
+          </button>
+          <div class="grow"></div>
+          <span class="cb-faint mono sh-path" :title="info.path">{{ info.path }}</span>
+        </div>
+      </section>
+
       <section v-else class="cb-pane sh-card">
         <div class="sh-stage" :class="{ 'is-image': info.image, checker: hasAlpha }">
           <img v-if="info.image" :src="previewUrl" :alt="info.name" decoding="async" @click="openRaw" @error="onPreviewError" />
@@ -68,7 +110,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getToken } from '../api'
-import { Check, Code2, Download, FileText, Link2, TriangleAlert } from 'lucide-vue-next'
+import { Check, Code2, Download, FileText, FolderOpen, Link2, TriangleAlert } from 'lucide-vue-next'
 
 const route = useRoute()
 const router = useRouter()
@@ -119,6 +161,10 @@ const hasAlpha = computed(() => ['png','gif','webp','svg','avif','ico'].includes
 const absView = computed(() => (info.value ? location.origin + info.value.view : ''))
 const previewUrl = computed(() => (info.value ? info.value.view + '&w=1600' : ''))
 
+async function copyShare() {
+  const ok = await copyText(location.origin + '/#' + info.value.share)
+  say(ok ? '分享链接已复制' : '复制被浏览器拦截')
+}
 async function copyLink() {
   const ok = await copyText(absView.value)
   say(ok ? '直链已复制' : '复制被浏览器拦截')
@@ -216,4 +262,63 @@ onMounted(async () => {
 .sh-foot { text-align: center; font-size: 12px; color: var(--cb-faint); }
 .sh-foot b { color: var(--cb-muted); font-weight: 600; }
 .sh-foot a { color: var(--cb-text); text-decoration: none; border-bottom: 1px solid var(--cb-line-2); }
+
+/* ---------- 文件夹分享 ---------- */
+.sh-dirhead {
+  display: flex; align-items: center; gap: 12px;
+  padding: 2px 0 16px;
+  border-bottom: 1px solid var(--cb-rim, #eef1f5);
+}
+.sh-diricon {
+  flex: none; width: 40px; height: 40px; border-radius: 12px;
+  display: grid; place-items: center;
+  color: var(--cb-primary, #4f6df5);
+  background: var(--cb-well, #f2f5fb);
+}
+.sh-dirmeta { min-width: 0; }
+.sh-dirmeta b {
+  display: block; font-size: 15px; margin-bottom: 2px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sh-dirmeta span { font-size: 12px; }
+
+.sh-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 12px; padding: 16px 0 4px;
+}
+.sh-cell {
+  display: flex; flex-direction: column; gap: 7px;
+  text-decoration: none; color: inherit; min-width: 0;
+}
+.sh-thumb {
+  display: grid; place-items: center;
+  aspect-ratio: 1 / 1; border-radius: 12px; overflow: hidden;
+  background: var(--cb-well, #f2f5fb);
+  box-shadow: inset 0 0 0 1px var(--cb-rim, #eef1f5);
+  transition: transform .14s ease, box-shadow .14s ease;
+}
+.sh-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sh-cell:hover .sh-thumb {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, .12), inset 0 0 0 1px var(--cb-primary, #4f6df5);
+}
+.sh-ext {
+  font-size: 12px; font-weight: 700; letter-spacing: .5px;
+  color: var(--cb-faint, #98a0b0);
+}
+.sh-cellname {
+  font-size: 11.5px; line-height: 1.4;
+  color: var(--cb-dim, #64707f);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sh-empty {
+  padding: 46px 0; text-align: center;
+  font-size: 13px; color: var(--cb-faint, #98a0b0);
+}
+.sh-path { font-size: 11px; max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+html[data-cb-theme="dark"] .sh-diricon { background: #232a35; color: #7d94ff; }
+html[data-cb-theme="dark"] .sh-thumb { background: #1b212b; box-shadow: inset 0 0 0 1px #2a3240; }
+html[data-cb-theme="dark"] .sh-cell:hover .sh-thumb { box-shadow: 0 8px 22px rgba(0, 0, 0, .45), inset 0 0 0 1px #7d94ff; }
+html[data-cb-theme="dark"] .sh-cellname { color: #8b93a3; }
 </style>
