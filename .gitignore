@@ -44,3 +44,10 @@ boot.*
 # 保留示例
 !.env.example
 
+
+# 编辑器/手动备份
+*.bak
+*.bak2
+*.old
+*.orig
+
