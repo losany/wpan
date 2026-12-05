@@ -45,7 +45,8 @@
         </div>
 
         <button class="mebox" type="button" title="账号设置" @click="acctOpen = true">
-          <span class="cb-av" :style="{ width: '36px', height: '36px' }">{{ initial }}</span>
+          <img v-if="user?.avatar" class="cb-av-img" :src="user.avatar" alt="头像" />
+          <span v-else class="cb-av" :style="{ width: '36px', height: '36px' }">{{ initial }}</span>
         </button>
       </header>
 
@@ -473,6 +474,24 @@
         <div v-if="acctOpen" class="cb-modal" @click.self="closeAcct">
           <div class="cb-modal-box">
             <h3><ShieldCheck :size="18" :stroke-width="2.2" />账号设置</h3>
+
+            <div class="avrow">
+              <button class="avbox" type="button" :disabled="avBusy" @click="pickAvatar">
+                <img v-if="user?.avatar" :src="user.avatar" alt="头像预览" />
+                <span v-else class="avph">{{ initial }}</span>
+                <i class="avedit">{{ avBusy ? '上传中…' : '更换' }}</i>
+              </button>
+              <div class="avmeta">
+                <b>头像</b>
+                <p class="cb-faint">点左边的方块选图，自动裁成正方形，最大 2 MB</p>
+                <button v-if="user?.avatar" class="cb-btn cb-btn-sm" type="button" @click="doRemoveAvatar">
+                  移除头像
+                </button>
+              </div>
+              <input ref="avInput" type="file" accept="image/png,image/jpeg,image/webp" hidden @change="onAvatarPick" />
+            </div>
+            <p v-if="avErr" class="errline">{{ avErr }}</p>
+
             <p class="cb-note">
               当前账号 <b>{{ user?.username }}</b>
               <span v-if="isAdmin"> · 管理员</span>
@@ -1210,6 +1229,51 @@ function closeAcct() {
   pwdErr.value = ''
 }
 
+const avInput = ref(null)
+const avBusy = ref(false)
+const avErr = ref('')
+
+function pickAvatar() {
+  avErr.value = ''
+  avInput.value?.click()
+}
+
+async function onAvatarPick(e) {
+  const file = e.target?.files?.[0]
+  e.target.value = ''
+  if (!file) return
+  if (file.size > 2 * 1024 * 1024) {
+    avErr.value = '图片不能超过 2 MB'
+    return
+  }
+  avBusy.value = true
+  try {
+    const r = await api.uploadAvatar(file)
+    user.value = { ...user.value, avatar: r.avatar }
+    localStorage.setItem('wpan_user', JSON.stringify(user.value))
+    say('头像已更新')
+  } catch (err) {
+    avErr.value = err.message || '上传失败'
+  } finally {
+    avBusy.value = false
+  }
+}
+
+async function doRemoveAvatar() {
+  avBusy.value = true
+  avErr.value = ''
+  try {
+    await api.removeAvatar()
+    user.value = { ...user.value, avatar: null }
+    localStorage.setItem('wpan_user', JSON.stringify(user.value))
+    say('头像已移除')
+  } catch (err) {
+    avErr.value = err.message || '移除失败'
+  } finally {
+    avBusy.value = false
+  }
+}
+
 async function doChangePwd() {
   pwdErr.value = ''
   if (pwd.next.length < 6) { pwdErr.value = '新密码至少 6 位'; return }
@@ -1763,4 +1827,38 @@ html[data-cb-theme="dark"] .award:hover {
   .award { font-size: 11.5px; padding: 6px 12px 6px 10px; }
   .sysfoot { padding: 16px 8px 20px; }
 }
+
+/* ---------- 头像 ---------- */
+.cb-av-img {
+  width: 36px; height: 36px; border-radius: 50%; object-fit: cover;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35);
+}
+.avrow { display: flex; align-items: center; gap: 16px; margin: 6px 0 16px; }
+.avbox {
+  position: relative; flex: none; width: 76px; height: 76px; padding: 0;
+  border: 0; border-radius: 20px; overflow: hidden; cursor: pointer;
+  background: var(--cb-well, #eef2f7);
+  box-shadow: inset 0 0 0 1px var(--cb-rim, #e6ebf2);
+  transition: transform .14s ease, box-shadow .14s ease;
+}
+.avbox:hover { transform: translateY(-1px); box-shadow: inset 0 0 0 1px var(--cb-accent, #4f6df5); }
+.avbox img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avph {
+  width: 100%; height: 100%; display: grid; place-items: center;
+  font-size: 28px; font-weight: 700; color: var(--cb-faint, #98a0b0);
+}
+.avedit {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  padding: 4px 0 5px; font-size: 11px; font-style: normal; text-align: center;
+  color: #fff; background: rgba(15, 23, 42, .55);
+  opacity: 0; transition: opacity .14s ease;
+}
+.avbox:hover .avedit { opacity: 1; }
+.avmeta { min-width: 0; }
+.avmeta b { display: block; font-size: 13px; margin-bottom: 3px; }
+.avmeta p { margin: 0 0 8px; font-size: 11.5px; line-height: 1.55; }
+.avmeta .cb-btn { font-size: 12px; }
+
+html[data-cb-theme="dark"] .avbox { background: #232a35; box-shadow: inset 0 0 0 1px #2f3846; }
+html[data-cb-theme="dark"] .avbox:hover { box-shadow: inset 0 0 0 1px #7d94ff; }
 </style>

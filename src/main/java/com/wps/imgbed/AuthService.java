@@ -31,6 +31,10 @@ public class AuthService {
     @Value("${wps.admin-reset-password:}")
     private String adminResetPass;
 
+    /** 头像目录：按 userId 命名的 jpg，不进云盘也不进数据库 */
+    @Value("${wps.avatar-dir:data/avatar}")
+    private String avatarDir;
+
     public AuthService(UserMapper users, JwtUtil jwt, org.springframework.jdbc.core.JdbcTemplate jdbc) {
         this.users = users;
         this.jwt = jwt;
@@ -188,8 +192,21 @@ public class AuthService {
         m.put("memberLevel", u.getMemberLevel() == null ? "FREE" : u.getMemberLevel());
         m.put("memberExpireAt", u.getMemberExpireAt() == null ? null : u.getMemberExpireAt().toString());
         m.put("unlimited", "ADMIN".equalsIgnoreCase(u.getRole()));
+        m.put("avatar", avatarUrl(u.getId()));
         m.put("createdAt", u.getCreatedAt() == null ? null : u.getCreatedAt().toString());
         return m;
+    }
+
+    /** 头像地址：文件存在才返回，前端拿不到就显示首字母 */
+    private String avatarUrl(Long userId) {
+        if (userId == null) return null;
+        try {
+            java.nio.file.Path p = java.nio.file.Path.of(avatarDir).resolve(userId + ".jpg");
+            if (!java.nio.file.Files.exists(p)) return null;
+            return "/api/avatar/" + userId + "?v=" + java.nio.file.Files.getLastModifiedTime(p).toMillis();
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     public User require(long uid) {

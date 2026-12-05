@@ -34,6 +34,13 @@ async function req(method, path, body, isForm) {
 }
 
 export const api = {
+  uploadAvatar: (file) => {
+    const fd = new FormData()
+    fd.append('file', file)
+    return req('POST', '/api/auth/avatar', fd)
+  },
+  removeAvatar: () => req('DELETE', '/api/auth/avatar'),
+
   about: () => req('GET', '/api/about'),
 
   setupStatus: () => req('GET', '/api/setup/status'),
