@@ -71,6 +71,21 @@ flowchart LR
 
 好处很直接：**不用买 OSS、不用配 CDN、不用管备份**——空间是你自己的，数据也在你自己账号下。
 
+## 吉祥物
+
+<img src="docs/mascot.svg" width="160" align="right" alt="PanBed 看板娘 小盘" />
+
+**小盘** —— PanBed 的看板娘。
+
+青蓝色的双马尾是**云**，手里那张图是**床**，头顶飘着的小云说明她一直在线。
+发色从青到紫，正好是界面主题的配色。
+
+她不只是摆设：站点图标、浏览器 favicon 用的都是她。
+
+<sub>矢量源文件在 [`docs/mascot.svg`](docs/mascot.svg)（5 KB），想改直接换。</sub>
+
+<br clear="right" />
+
 ## 特性
 
 | | 能力 | 说明 |
