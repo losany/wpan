@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/logo-256.png" width="128" alt="WPan logo" />
+
 # WPan
 
 **WPS 云盘当存储，自建图床**
