@@ -37,7 +37,9 @@ export const api = {
   uploadAvatar: (file) => {
     const fd = new FormData()
     fd.append('file', file)
-    return req('POST', '/api/auth/avatar', fd)
+    // 第 4 个参数必须为 true：否则 req() 会加 Content-Type: application/json
+    // 并 JSON.stringify(FormData)，后端就报 "not a multipart request"
+    return req('POST', '/api/auth/avatar', fd, true)
   },
   removeAvatar: () => req('DELETE', '/api/auth/avatar'),
 
