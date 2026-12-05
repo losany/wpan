@@ -11,7 +11,7 @@
 [![Vue](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white)](https://vuejs.org/)
 [![MySQL](https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white)](https://www.mysql.com/)
 [![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)](docker-compose.yml)
-[![License](https://img.shields.io/badge/License-MIT-8A2BE2)](LICENSE)
+[![License](https://img.shields.io/badge/License-AGPL--3.0-blue)](LICENSE)
 
 [Docker 部署](#docker-部署) · [本地运行](#本地运行) · [配置](#配置) · [接口](#接口速览) · [常见问题](#常见问题)
 
@@ -235,7 +235,10 @@ Issue 和 PR 都欢迎。改前端请先 `npm run build`，改后端请保证 `m
 
 ## License
 
-[MIT](LICENSE) © PanBed contributors
+[AGPL-3.0](LICENSE) © PanBed contributors
+
+这意味着：你可以自由使用、修改、分发；但如果你把它改成网络服务对外提供，也必须公开你改过的源码。
+
 
 <div align="center">
 
