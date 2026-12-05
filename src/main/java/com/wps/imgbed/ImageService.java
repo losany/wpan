@@ -612,7 +612,11 @@ public class ImageService {
         m.put("keepAliveAt", wps.getLastKeepAliveAt());
         m.put("keepAliveResult", wps.getLastKeepAliveResult());
         m.put("mem_cache", mem.estimatedSize());
-        m.put("redis", redis.isAvailable() ? "on" : "off");
+        // Redis 有三种状态：配置里没开 / 开了且连得上 / 开了但连不上
+        String redisState = !props.isRedisCacheEnabled() ? "disabled"
+                : (redis.isAvailable() ? "on" : "off");
+        m.put("redis", redisState);
+        m.put("redis_available", redis.isAvailable());
         if (props.isDiskCacheEnabled()) {
             try (var s = Files.list(diskDir)) {
                 m.put("disk_cache", s.filter(p -> p.toString().endsWith(".bin")).count());

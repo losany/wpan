@@ -341,6 +341,7 @@
             <article class="cb-pane metric"><span>内存缓存</span><b>{{ mon.health?.mem_cache ?? '-' }} 条</b></article>
             <article class="cb-pane metric"><span>Redis</span><b>{{ mon.health?.redis ?? '-' }}</b></article>
             <article class="cb-pane metric"><span>磁盘缓存</span><b>{{ mon.health?.disk_cache ?? '-' }}</b></article>
+          <article class="cb-pane metric"><span>Redis（原图 L2）</span><b>{{ redisText(mon.health?.redis) }}</b></article>
             <article class="cb-pane metric"><span>JVM 堆</span><b>{{ fmtSize(mon.jvm?.heapUsed) }} / {{ fmtSize(mon.jvm?.heapMax) }}</b></article>
             <article class="cb-pane metric"><span>运行时长</span><b>{{ uptimeText }}</b></article>
           </section>
@@ -497,6 +498,13 @@ const form = reactive({ allow_register: true, maintenance: false, maintenance_ms
 const setBusy = ref(false)
 
 /* 监控 */
+function redisText(v) {
+  if (v === 'on') return '已连接'
+  if (v === 'off') return '连接失败'
+  if (v === 'disabled') return '未启用'
+  return v || '-'
+}
+
 const mon = reactive({ health: {}, jvm: {} })
 
 /* 公告 */
