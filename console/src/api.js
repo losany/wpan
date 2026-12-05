@@ -48,6 +48,8 @@ export const api = {
   about: () => req('GET', '/api/about'),
 
   setupStatus: () => req('GET', '/api/setup/status'),
+  // 免登录的站点公开配置：登录页据此决定是否显示注册入口
+  publicConfig: () => req('GET', '/api/public/config'),
   setupInit: (body) => req('POST', '/api/setup/init', body),
 
   batchShare: (items) => req('POST', '/api/share/batch', { items }),
@@ -125,6 +127,11 @@ export const api = {
   wpsKeepalive: () => req('POST', '/api/wps/keepalive', {}),
   wpsReload: () => req('POST', '/api/wps/reload', {}),
   wpsProfile: (cookie, csrf) => req('POST', '/api/wps/profile', { cookie, csrf }),
+
+  officeStatus: () => req('GET', '/api/office/status'),
+  officeEdit: (path, name) =>
+    req('GET', '/api/office/edit?path=' + encodeURIComponent(path || '') + '&name=' + encodeURIComponent(name)),
+  officePull: (url) => req('POST', url.replace(/^https?:\/\/[^/]+/, '')),
 }
 
 export function fmtSize(b) {

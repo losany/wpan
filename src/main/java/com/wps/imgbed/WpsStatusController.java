@@ -31,7 +31,7 @@ public class WpsStatusController {
         String h = req.getHeader("Authorization");
         if (h == null || !h.startsWith("Bearer ")) throw new WpsException("未登录", 401);
         Long uid = jwt.verify(h.substring(7));
-        if (uid == null) throw new WpsException("登录态无效", 401);
+        if (uid == null || uid < 0) throw new WpsException("登录态无效", 401);
         User u = auth.require(uid);
         if (!"ADMIN".equalsIgnoreCase(u.getRole())) throw new WpsException("需要管理员权限", 403);
         return u;

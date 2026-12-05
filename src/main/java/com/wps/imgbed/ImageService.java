@@ -89,6 +89,7 @@ public class ImageService {
             stat.recordOk(data.length);
 
             String key = ((dir == null ? "" : dir.trim()) + "/" + name).replaceAll("^/+", "");
+            evict(key);   // 同名覆盖后必须让旧缓存失效
             String link = permanentLink(it.id());
             Map<String, Object> r = new LinkedHashMap<>();
             r.put("ok", true);
@@ -326,6 +327,18 @@ public class ImageService {
             }
         } catch (IOException ignore) {}
         return new long[]{count, bytes};
+    }
+
+    /** 文件内容变了：内存、Redis、磁盘缓存、缩略图一起失效，否则覆盖上传后看到的还是旧内容 */
+    public void evict(String key) {
+        if (key == null || key.isBlank()) return;
+        String k = key.replaceAll("^/+", "");
+        mem.invalidate(k);
+        try { redis.evict(k); } catch (Exception ignore) {}
+        try {
+            Files.deleteIfExists(diskDir.resolve(md5hex(k.getBytes(java.nio.charset.StandardCharsets.UTF_8)) + ".bin"));
+        } catch (Exception ignore) {}
+        evictThumb(k);
     }
 
     /** 文件被改名/删除/覆盖时，清掉它的缩略图 */
@@ -587,8 +600,7 @@ public class ImageService {
         FileItem it = wps.findChild(pid, name);
         if (it == null) throw new WpsException("文件不存在", 404);
         wps.delete(it.id());
-        mem.invalidate(full + "/" + name);
-        redis.evict(full + "/" + name);
+        evict(full + "/" + name);
     }
 
     public long sizeOf(String dir, String name) {
@@ -639,15 +651,30 @@ public class ImageService {
         m.put("cache_policy", (props.isDiskCacheEnabled() ? "disk " : "no-disk ") +
                 (props.isRedisCacheEnabled() ? "+redis " : "") + "+mem");
         m.put("upload", stat.snapshot());
-        m.put("group_id", wps.groupId());
+        // group_id 属于部署内部信息，不对匿名 health 暴露
         return m;
     }
 
     /* ---------- 工具 ---------- */
 
+    /** 折叠 "." / ".."：逃出根目录直接拒绝，避免 ../ 穿越到别人目录 */
+    private static String squash(String p) {
+        java.util.Deque<String> st = new java.util.ArrayDeque<>();
+        for (String seg : p.split("/")) {
+            if (seg.isEmpty() || ".".equals(seg)) continue;
+            if ("..".equals(seg)) {
+                if (st.isEmpty()) throw new WpsException("非法路径", 400);
+                st.removeLast();
+            } else {
+                st.addLast(seg);
+            }
+        }
+        return String.join("/", st);
+    }
+
     private String resolveDir(String dir) {
         String root = props.getRoot() == null ? "" : props.getRoot().trim();
-        String d = dir == null ? "" : dir.trim();
+        String d = dir == null ? "" : squash(dir.trim());
         if (root.isEmpty()) return d;
         if (d.isEmpty()) return root;
         if (d.equals(root) || d.startsWith(root + "/")) return d;

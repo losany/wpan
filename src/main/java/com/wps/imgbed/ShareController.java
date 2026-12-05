@@ -29,16 +29,20 @@ public class ShareController {
     private final WpsClient wps;
     private final ImageService svc;
     private final ShareBundle bundle;
+    private final JwtUtil jwt;
+    private final AuthService auth;
     private final com.fasterxml.jackson.databind.ObjectMapper json =
             new com.fasterxml.jackson.databind.ObjectMapper();
 
     @Value("${wps.view-token:wpan}")
     private String viewToken;
 
-    public ShareController(WpsClient wps, ImageService svc, ShareBundle bundle) {
+    public ShareController(WpsClient wps, ImageService svc, ShareBundle bundle, JwtUtil jwt, AuthService auth) {
         this.wps = wps;
         this.svc = svc;
         this.bundle = bundle;
+        this.jwt = jwt;
+        this.auth = auth;
     }
 
     @GetMapping("/api/share/info")
@@ -77,6 +81,15 @@ public class ShareController {
     public Map<String, Object> createBatch(
             @org.springframework.web.bind.annotation.RequestBody Map<String, Object> body,
             jakarta.servlet.http.HttpServletRequest req) {
+        // 原先完全匿名：不登录就能把任意 users/xxx 的路径打包成短码再借分享页读出来。
+        // 这里强制登录，并把普通用户钉在自己的根目录下。
+        long uid = jwt.verify(AuthController.extract(req));
+        if (uid < 0) throw new WpsException("未登录", 401);
+        User me = auth.require(uid);
+        boolean adminRole = "ADMIN".equalsIgnoreCase(me.getRole());
+        String myBase = me.getRootDir() == null || me.getRootDir().isBlank()
+                ? "users/" + me.getUsername() : me.getRootDir();
+
         Object rawItems = body.get("items");
         if (!(rawItems instanceof java.util.List<?> items) || items.isEmpty()) {
             throw new WpsException("没有选中任何东西", 400);
@@ -91,6 +104,7 @@ public class ShareController {
             String p = m.get("path") == null ? "" : String.valueOf(m.get("path")).replace('\\', '/').trim();
             String n = m.get("name") == null ? "" : String.valueOf(m.get("name")).trim();
             if (p.isEmpty() || n.isEmpty() || p.contains("..") || !p.startsWith("users/")) continue;
+            if (!adminRole && !(p.equals(myBase) || p.startsWith(myBase + "/"))) continue;
             Map<String, Object> e = new LinkedHashMap<>();
             e.put("path", p);
             e.put("name", n);
@@ -145,7 +159,7 @@ public class ShareController {
                 if (img) imgCount++;
                 m.put("ext", ext);
                 m.put("image", img);
-                m.put("view", "/view/" + p + "?t=" + viewToken);
+                m.put("view", "/view/" + p + "/" + n + "?t=" + viewToken);
             }
             items.add(m);
         }

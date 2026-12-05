@@ -51,10 +51,13 @@ public class SetupController {
             if (dbError.length() > 200) dbError = dbError.substring(0, 200);
         }
         boolean dbOk = dbError.isEmpty();
+        boolean needed = dbOk && users == 0;
         m.put("dbOk", dbOk);
+        m.put("needed", needed);
+        // 已初始化的站点不再对外暴露部署细节（profile 路径、群组 ID 等）
+        if (!needed) return m;
         m.put("dbError", dbError);
         m.put("users", users);
-        m.put("needed", dbOk && users == 0);
         m.put("profilePath", props.getProfile());
         m.put("profileExists", Files.exists(Path.of(props.getProfile())));
         String gid = wps.groupId();

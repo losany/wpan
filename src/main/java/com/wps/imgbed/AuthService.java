@@ -16,6 +16,7 @@ public class AuthService {
     private final UserMapper users;
     private final JwtUtil jwt;
     private final org.springframework.jdbc.core.JdbcTemplate jdbc;
+    private final SettingService settings;
     private final BCryptPasswordEncoder enc = new BCryptPasswordEncoder();
 
     @Value("${wps.default-quota-mb:512}")
@@ -35,10 +36,11 @@ public class AuthService {
     @Value("${wps.avatar-dir:data/avatar}")
     private String avatarDir;
 
-    public AuthService(UserMapper users, JwtUtil jwt, org.springframework.jdbc.core.JdbcTemplate jdbc) {
+    public AuthService(UserMapper users, JwtUtil jwt, org.springframework.jdbc.core.JdbcTemplate jdbc, SettingService settings) {
         this.users = users;
         this.jwt = jwt;
         this.jdbc = jdbc;
+        this.settings = settings;
         ensureSchema(jdbc);
     }
 
@@ -114,6 +116,13 @@ public class AuthService {
 
     @Transactional
     public Map<String, Object> register(String username, String password, String displayName) {
+        // 超管在「设置」里关掉开放注册后，注册入口在后端一并失效，不能只靠前端隐藏按钮
+        if (!settings.getBool("allow_register", true)) {
+            throw new WpsException("管理员已关闭注册，请联系管理员开通账号", 403);
+        }
+        if (settings.getBool("maintenance", false)) {
+            throw new WpsException(settings.get("maintenance_msg"), 503);
+        }
         if (username == null || username.length() < 3 || username.length() > 32) {
             throw new WpsException("用户名需 3~32 字符", 400);
         }

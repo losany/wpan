@@ -1,7 +1,12 @@
 package com.wps.imgbed;
 
+import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.SecureRandom;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -17,6 +22,43 @@ public class JwtUtil {
 
     @Value("${wps.jwt-ttl-hours:168}")
     private long ttlHours;
+
+    /**
+     * 仓库里的默认密钥是公开的，留着等于所有人能伪造任意 uid 的 token（含管理员）。
+     * 启动时检测：仍是默认值 / 长度不足 32 位，就从 data/jwt-secret.txt 读，没有就生成一份并落盘。
+     */
+    @PostConstruct
+    void ensureSecret() {
+        boolean weak = secret == null || secret.trim().length() < 32
+                || secret.contains("change-me") || secret.contains("please-change");
+        if (!weak) return;
+        Path f = Path.of("data", "jwt-secret.txt");
+        try {
+            if (Files.exists(f)) {
+                String saved = Files.readString(f).trim();
+                if (saved.length() >= 32) {
+                    secret = saved;
+                    System.err.println("[security] wps.jwt-secret 为默认值，已改用 data/jwt-secret.txt 中的密钥");
+                    return;
+                }
+            }
+            byte[] buf = new byte[32];
+            new SecureRandom().nextBytes(buf);
+            StringBuilder sb = new StringBuilder();
+            for (byte b : buf) sb.append(String.format("%02x", b));
+            secret = sb.toString();
+            Files.createDirectories(f.getParent());
+            Files.writeString(f, secret);
+            System.err.println("[security] wps.jwt-secret 为默认值/过短，已自动生成随机密钥并写入 data/jwt-secret.txt（请勿删除，删除后旧 token 全部失效）");
+        } catch (Exception e) {
+            byte[] buf = new byte[32];
+            new SecureRandom().nextBytes(buf);
+            StringBuilder sb = new StringBuilder();
+            for (byte b : buf) sb.append(String.format("%02x", b));
+            secret = sb.toString();
+            System.err.println("[security] 无法持久化 JWT 密钥，本次使用内存随机密钥：" + e.getMessage());
+        }
+    }
 
     public String sign(long uid, String username) {
         String header = b64("{\"alg\":\"HS256\",\"typ\":\"JWT\"}");

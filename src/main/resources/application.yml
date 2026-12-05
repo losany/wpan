@@ -130,3 +130,19 @@ logging:
     root: WARN
     com.wps.imgbed: INFO
     com.wps.imgbed.mapper: WARN
+# ---------------------------------------------------------------
+# 文档在线编辑（Word / Excel / PPT）
+# provider=none 关闭；onlyoffice 用自建 Document Server；wps 用 WPS 开放平台 WebOffice
+# ---------------------------------------------------------------
+office:
+  provider: ${OFFICE_PROVIDER:none}
+  # OnlyOffice Document Server 地址，例如 http://127.0.0.1:8081
+  onlyoffice-url: ${ONLYOFFICE_URL:}
+  # Document Server 的 JWT 密钥（docker 里的 JWT_SECRET），留空则 link 签名用内置常量
+  onlyoffice-secret: ${ONLYOFFICE_SECRET:}
+  # WPS 开放平台凭据（个人申请门槛较高，可选）
+  wps-app-id: ${WPS_OFFICE_APP_ID:}
+  wps-app-secret: ${WPS_OFFICE_APP_SECRET:}
+  # Document Server 回连本站用的地址；留空按请求 Host 推断
+  public-base: ${OFFICE_PUBLIC_BASE:}
+  link-ttl-hours: 8

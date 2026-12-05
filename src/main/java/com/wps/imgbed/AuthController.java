@@ -23,8 +23,27 @@ public class AuthController {
         return auth.login(body.get("username"), body.get("password"));
     }
 
+    /** 注册限速：同一 IP 5 分钟内最多 10 次，挡批量刷号 */
+    private static final java.util.concurrent.ConcurrentHashMap<String, java.util.ArrayDeque<Long>> REG_HITS
+            = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final int REG_LIMIT = 10;
+    private static final long REG_WINDOW_MS = 5 * 60_000L;
+
+    private void rateLimitRegister(HttpServletRequest req) {
+        String ip = req.getRemoteAddr();
+        long now = System.currentTimeMillis();
+        java.util.ArrayDeque<Long> dq = REG_HITS.computeIfAbsent(ip, k -> new java.util.ArrayDeque<>());
+        synchronized (dq) {
+            while (!dq.isEmpty() && now - dq.peekFirst() > REG_WINDOW_MS) dq.pollFirst();
+            if (dq.size() >= REG_LIMIT) throw new WpsException("注册过于频繁，请稍后再试", 429);
+            dq.addLast(now);
+        }
+        if (REG_HITS.size() > 20000) REG_HITS.clear();
+    }
+
     @PostMapping("/register")
-    public Map<String, Object> register(@RequestBody Map<String, String> body) {
+    public Map<String, Object> register(@RequestBody Map<String, String> body, HttpServletRequest req) {
+        rateLimitRegister(req);
         return auth.register(body.get("username"), body.get("password"), body.get("displayName"));
     }
 

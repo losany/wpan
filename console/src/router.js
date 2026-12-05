@@ -5,6 +5,7 @@ import Admin from './views/Admin.vue'
 import Open from './views/Open.vue'
 import Share from './views/Share.vue'
 import Setup from './views/Setup.vue'
+import Office from './views/Office.vue'
 import { getToken } from './api'
 
 const routes = [
@@ -14,6 +15,7 @@ const routes = [
   { path: '/dashboard', component: Dashboard },
   { path: '/admin', component: Admin },
   { path: '/open', component: Open },
+  { path: '/office', component: Office },
   { path: '/share', component: Share, meta: { public: true } }
 ]
 

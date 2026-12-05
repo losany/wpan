@@ -678,7 +678,14 @@ function extOf(name) {
   return i > 0 ? String(name).substring(i + 1).toLowerCase() : ''
 }
 const IMG_EXT = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg', 'ico', 'avif', 'heic', 'tiff']
+// 可在线编辑的文档类型（与后端 OfficeController.EDITABLE 保持一致）
+const OFFICE_EXT = ['doc', 'docx', 'odt', 'rtf', 'txt', 'xls', 'xlsx', 'ods', 'csv', 'ppt', 'pptx', 'odp']
 function isImage(name) { return IMG_EXT.includes(extOf(name)) }
+function isOffice(name) { return OFFICE_EXT.includes(extOf(name)) }
+/** 跳到在线编辑页：把当前目录和文件名透传过去 */
+function openOffice(it) {
+  router.push({ path: '/office', query: { path: path.value || '', name: it.name } })
+}
 function extLabel(name) {
   const e = extOf(name)
   return e ? e.toUpperCase().slice(0, 4) : 'FILE'
@@ -1372,7 +1379,9 @@ function buildCtx(kind, target) {
     ]
   }
   const img = target ? isImage(target.name) : false
+  const off = target ? isOffice(target.name) : false
   return [
+    { id: 'edit', label: '在线编辑', icon: Pencil, disabled: !off },
     { id: 'preview', label: '查看大图', icon: Eye, disabled: !img },
     { id: 'download', label: '下载', icon: Download },
     { id: 'link', label: '复制直链', icon: Link2 },
@@ -1391,6 +1400,7 @@ function onCtxPick(id) {
   switch (id) {
     case 'open': go(childPath(t.name)); break
     case 'upload': uploadTo(t); break
+    case 'edit': openOffice(t); break
     case 'preview': openViewer(t); break
     case 'download': download(t); break
     case 'link': copyWps(t); break

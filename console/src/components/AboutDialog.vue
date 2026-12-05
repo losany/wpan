@@ -22,7 +22,8 @@
           <div>
             <dt>版本</dt>
             <dd>
-              v{{ info.version || '1.0.0' }}
+              {{ info.versionShort || 'V1.0' }}
+              <span class="vfull">{{ info.version || '1.0.0' }}</span>
               <template v-if="props.update?.updateAvailable">
                 <span class="upnote">有新版本 v{{ props.update.latest }}</span>
                 <a class="uplink" :href="props.update.url" target="_blank" rel="noopener">去更新 →</a>
@@ -143,4 +144,9 @@ dd a:hover { text-decoration: underline; }
 .upnote { font-size: 11.5px; color: #d97706; margin-left: 6px; }
 .upnote.dim { color: var(--cb-faint, #98a0b0); }
 .uplink { font-size: 11.5px; margin-left: 6px; }
+
+.vfull {
+  font-size: 10.5px; color: var(--cb-faint, #98a0b0);
+  margin-left: 4px; font-weight: 400;
+}
 </style>

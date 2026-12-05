@@ -6,8 +6,11 @@
 
 **把 WPS 云空间变成你自己的图床**
 
+<sub>**V1.0** · 首个正式版本</sub>
+
 不用买对象存储 · 单 jar 部署 · 玻璃拟态界面
 
+[![Version](https://img.shields.io/badge/version-V1.0-blue)](https://github.com/losany/wpan/releases)
 [![GitHub](https://img.shields.io/badge/losany%2Fwpan-181717?logo=github&logoColor=white)](https://github.com/losany/wpan)
 [![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/21/)
 [![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.3-6DB33F?logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)

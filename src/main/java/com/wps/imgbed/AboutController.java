@@ -44,6 +44,11 @@ public class AboutController {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("name", name);
         m.put("version", version);
+        // 界面上显示用：1.0.0 -> V1.0
+        String shortVer = "V" + version.replaceAll("^[vV]", "")
+                .replaceAll("(-.*)$", "")
+                .replaceAll("^(\\d+\\.\\d+).*$", "$1");
+        m.put("versionShort", shortVer);
         m.put("description", description);
         m.put("author", author);
         m.put("authorUrl", authorUrl);

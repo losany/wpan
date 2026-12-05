@@ -13,7 +13,7 @@
         <div class="plogo">
           <img src="/logo-mark.png" alt="WPan" />
         </div>
-        <h1>WPan</h1>
+        <h1>{{ siteName }}<span class="vbadge">V1.0</span></h1>
         <p class="ptag">把 WPS 云空间变成你自己的图床</p>
         <p class="psub">不用买对象存储，不用配 CDN。文件就在你自己的网盘里。</p>
 
@@ -35,13 +35,13 @@
       <div class="card box">
         <div class="brand">
           <img class="logo" src="/logo-mark.png" alt="WPan" />
-          <h2>WPan</h2>
+          <h2>{{ siteName }}</h2>
           <p class="sub">WPS 云盘图床 · 自建对象存储</p>
         </div>
 
-        <div class="tabs">
+        <div class="tabs" :class="{ solo: !allowRegister }">
           <button :class="{ on: mode === 'login' }" @click="switchMode('login')">登录</button>
-          <button :class="{ on: mode === 'register' }" @click="switchMode('register')">注册</button>
+          <button v-if="allowRegister" :class="{ on: mode === 'register' }" @click="switchMode('register')">注册</button>
         </div>
 
         <form @submit.prevent="submit">
@@ -107,12 +107,15 @@
         </form>
 
         <div class="foot">
-          <span class="muted tiny">
-            {{ mode === 'login' ? '还没有账号？' : '已有账号？' }}
-          </span>
-          <button class="link" @click="switchMode(mode === 'login' ? 'register' : 'login')">
-            {{ mode === 'login' ? '立即注册' : '去登录' }}
-          </button>
+          <template v-if="allowRegister">
+            <span class="muted tiny">
+              {{ mode === 'login' ? '还没有账号？' : '已有账号？' }}
+            </span>
+            <button class="link" @click="switchMode(mode === 'login' ? 'register' : 'login')">
+              {{ mode === 'login' ? '立即注册' : '去登录' }}
+            </button>
+          </template>
+          <span v-else class="muted tiny">注册暂未开放，需要账号请联系管理员</span>
         </div>
 
       </div>
@@ -142,6 +145,10 @@ const okMsg = ref('')
 const showPwd = ref(false)
 
 const form = reactive({ username: '', password: '', password2: '', displayName: '', remember: true })
+
+// 站点公开配置：allow_register 由超管在后台「设置」里控制
+const allowRegister = ref(true)
+const siteName = ref('WPan')
 const touched = reactive({ username: false, password: false, password2: false })
 
 const REMEMBER_KEY = 'wpan_last_user'
@@ -192,6 +199,11 @@ const canSubmit = computed(() => {
 
 /* ---------- 行为 ---------- */
 function switchMode(m) {
+  if (m === 'register' && !allowRegister.value) {
+    error.value = '管理员已关闭注册'
+    okMsg.value = ''
+    return
+  }
   mode.value = m
   error.value = ''
   okMsg.value = ''
@@ -230,6 +242,17 @@ async function submit() {
 }
 
 onMounted(async () => { try { const s = await api.setupStatus(); if (s.needed) { router.replace('/setup'); return } } catch (e) {} })
+
+async function loadPublicConfig() {
+  try {
+    const c = await api.publicConfig()
+    allowRegister.value = c.allow_register !== false
+    if (c.site_name) siteName.value = c.site_name
+    if (!allowRegister.value && mode.value === 'register') switchMode('login')
+  } catch (e) { /* 拉不到就按默认放开，不阻断登录 */ }
+}
+
+onMounted(loadPublicConfig)
 
 onMounted(() => {
   const last = localStorage.getItem(REMEMBER_KEY)
@@ -360,6 +383,7 @@ onMounted(() => {
   color: #1e293b; background: #fff;
   box-shadow: 0 2px 8px rgba(15, 23, 42, .08);
 }
+.tabs.solo { grid-template-columns: 1fr; }
 
 /* 表单 */
 .field { margin-bottom: 14px; }
@@ -513,4 +537,17 @@ html[data-cb-theme="dark"] .eye:hover { color: #cbd5e1; background: rgba(148, 16
 html[data-cb-theme="dark"] .bars i { background: rgba(70, 82, 100, .8); }
 html[data-cb-theme="dark"] .lfoot { color: #6b7383; }
 html[data-cb-theme="dark"] .lfoot a { color: #8b93a3; }
+
+.vbadge {
+  display: inline-block; vertical-align: super;
+  margin-left: 10px; padding: 3px 9px;
+  border-radius: 999px; font-size: 12px; font-weight: 700;
+  letter-spacing: .5px; color: #4f6df5;
+  background: rgba(79, 109, 245, .1);
+  box-shadow: inset 0 0 0 1px rgba(79, 109, 245, .2);
+}
+html[data-cb-theme="dark"] .vbadge {
+  color: #7d94ff; background: rgba(125, 148, 255, .14);
+  box-shadow: inset 0 0 0 1px rgba(125, 148, 255, .25);
+}
 </style>

@@ -232,12 +232,12 @@
                 <p class="cb-faint">注册入口与全站开关</p>
               </header>
               <div class="setrow">
-                <div class="setinfo"><b>开放注册</b><small>关闭后只能由管理员创建账号</small></div>
-                <button class="cb-switch" type="button" role="switch" :aria-checked="!!form.allow_register" @click="form.allow_register = !form.allow_register"><i></i></button>
+                <div class="setinfo"><b>开放注册</b><small>关闭后登录页隐藏注册入口，且后端拒绝注册请求</small></div>
+                <button class="cb-switch" type="button" role="switch" :aria-checked="!!form.allow_register" @click="toggleSetting('allow_register')"><i></i></button>
               </div>
               <div class="setrow">
                 <div class="setinfo"><b>维护模式</b><small>开启后普通用户被拦截</small></div>
-                <button class="cb-switch" type="button" role="switch" :aria-checked="!!form.maintenance" @click="form.maintenance = !form.maintenance"><i></i></button>
+                <button class="cb-switch" type="button" role="switch" :aria-checked="!!form.maintenance" @click="toggleSetting('maintenance')"><i></i></button>
               </div>
               <div class="setrow" v-if="form.maintenance">
                 <div class="setinfo"><b>维护文案</b><small>展示给被拦截的用户</small></div>
@@ -663,6 +663,20 @@ async function saveSettings() {
   setBusy.value = true
   try { await api.adminSaveSettings({ ...form }); say('设置已保存') }
   catch (e) { error.value = e.message } finally { setBusy.value = false }
+}
+
+// 开关类设置点击即存，不用再点「保存设置」；失败自动回滚
+async function toggleSetting(key) {
+  const next = !form[key]
+  form[key] = next
+  try {
+    await api.adminSaveSettings({ [key]: next })
+    if (key === 'allow_register') say(next ? '已开放注册' : '已关闭注册，仅管理员可建号')
+    else say(next ? '已开启维护模式' : '已关闭维护模式')
+  } catch (e) {
+    form[key] = !next
+    error.value = e.message
+  }
 }
 
 async function loadMonitor() {

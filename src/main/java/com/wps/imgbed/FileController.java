@@ -82,7 +82,19 @@ public class FileController {
     private String userPath(User u, String path) {
         String base = u.getRootDir() == null || u.getRootDir().isBlank()
                 ? "users/" + u.getUsername() : u.getRootDir();
-        String p = path == null ? "" : path.trim().replaceAll("^/+", "").replaceAll("/+$", "");
+        String p = path == null ? "" : path.trim();
+        // 折叠 .. 并拒绝逃逸：否则 path=../../users/别人 就能读写他人目录
+        java.util.Deque<String> st = new java.util.ArrayDeque<>();
+        for (String seg : p.split("/")) {
+            if (seg.isEmpty() || ".".equals(seg)) continue;
+            if ("..".equals(seg)) {
+                if (st.isEmpty()) throw new WpsException("非法路径", 400);
+                st.removeLast();
+            } else {
+                st.addLast(seg);
+            }
+        }
+        p = String.join("/", st);
         return p.isEmpty() ? base : base + "/" + p;
     }
 

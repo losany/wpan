@@ -23,6 +23,15 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(e.getStatus()).body(m);
     }
 
+    /** 请求体不是合法 JSON / 字段类型不对：这是客户端的问题，回 400 而不是 500 */
+    @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, Object>> onBadBody(Exception e) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("ok", false);
+        m.put("detail", "请求体格式不正确");
+        return ResponseEntity.status(400).body(m);
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, Object>> onArg(IllegalArgumentException e) {
         Map<String, Object> m = new LinkedHashMap<>();
@@ -39,10 +48,11 @@ public class GlobalExceptionHandler {
             log.warn("下载中断: {}", e.toString());
             return ResponseEntity.status(500).build();
         }
-        log.warn("请求异常: {}", e.toString());
+        // 内部异常细节只进日志，不回给客户端（避免泄露 SQL、文件路径等）
+        log.warn("请求异常: {}", e.toString(), e);
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("ok", false);
-        m.put("detail", String.valueOf(e.getMessage()));
+        m.put("detail", "服务器内部错误");
         return ResponseEntity.status(500).body(m);
     }
 }
