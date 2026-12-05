@@ -323,7 +323,7 @@ location /view/ {
 cd console && npm install && npm run build && cd ..
 
 # 打包（前端产物会打进 jar）
-mvn -DskipTests package
+mvn clean package -DskipTests
 
 # 运行
 java -jar target/wpan.jar
@@ -582,7 +582,7 @@ cd console && npm run dev
 
 ```bash
 cd console && npm run build      # 产物输出到 src/main/resources/static
-cd .. && mvn -DskipTests package # 前端产物一起打进 jar
+cd .. && mvn clean package -DskipTests # 前端产物一起打进 jar
 java -jar target/wpan.jar
 ```
 
@@ -599,6 +599,19 @@ java -jar target/wpan.jar
 | `StatService` | 上传统计（落 `app_stat` 表） |
 | `console/src/views/Dashboard.vue` | 主界面：列表、多选、拖拽、右键菜单 |
 | `console/src/views/Setup.vue` | 初始化向导界面 |
+
+### 为什么必须 clean
+
+`mvn package` 是增量构建，**不会删除** `target/classes` 里上一次的前端产物。
+`static/assets` 下的 `index-*.js` 文件名带 hash，每次构建都变，不 clean 就会不断累积
+（踩过一次：jar 里堆了 80 个历史 js，体积多出 7 MB）。
+
+所以改完前端后统一用：
+
+```bash
+cd console && npm run build && cd ..
+mvn clean package -DskipTests
+```
 
 ### 调试技巧
 

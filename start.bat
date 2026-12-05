@@ -27,7 +27,7 @@ if not exist "..\wps_profile.real.json" (
 
 if not exist "target\wpan.jar" (
     echo [build] packaging ...
-    call mvn -B -q -DskipTests package
+    call mvn -B -q -DskipTests clean package
     if errorlevel 1 (
         echo [error] build failed
         pause

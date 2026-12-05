@@ -8,7 +8,7 @@
       <div class="brand">
         <img class="logo" src="/logo-mark.png" alt="WPan" />
         <h1>WPan</h1>
-        <p class="sub">WPan · 对象存储</p>
+        <p class="sub">WPS 云盘图床 · 自建对象存储</p>
       </div>
 
       <div class="tabs">
@@ -76,7 +76,7 @@
         <p v-if="okMsg" class="tip ok big">{{ okMsg }}</p>
 
         <button class="btn primary sub" type="submit" :disabled="busy || !canSubmit">
-          {{ busy ? '请稍候…' : (mode === 'login' ? '进入WPan' : '创建账号') }}
+          {{ busy ? '请稍候…' : (mode === 'login' ? '登录' : '创建账号') }}
         </button>
       </form>
 
@@ -226,7 +226,7 @@ onMounted(() => {
 }
 
 .brand { text-align: center; margin-bottom: 22px; }
-.logo { width: 62px; height: 62px; border-radius: 20px; object-fit: contain; }
+.logo { width: 84px; height: 84px; object-fit: contain; }
 .brand h1 { font-size: 25px; font-weight: 800; letter-spacing: 3px; color: #1e293b; }
 .brand .sub { font-size: 12.5px; color: var(--dim); margin-top: 3px; letter-spacing: .8px; }
 
