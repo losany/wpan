@@ -6,6 +6,8 @@
 
 把网盘当 S3 用 · 单 jar 部署 · 深浅双主题
 
+[![GitHub](https://img.shields.io/badge/losany%2Fpanbed-181717?logo=github&logoColor=white)](https://github.com/losany/panbed)
+[![Made by](https://img.shields.io/badge/made%20by-losany-569cd6)](https://github.com/losany)
 [![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/21/)
 [![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.3-6DB33F?logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
 [![Vue](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white)](https://vuejs.org/)
@@ -247,6 +249,26 @@ docker-compose.yml     app + MySQL
 
 Issue 和 PR 都欢迎。改前端请先 `npm run build`，改后端请保证 `mvn package` 通过——CI 会同时跑这两步。
 
+## 作者
+
+<table>
+  <tr>
+    <td align="center" width="140">
+      <a href="https://github.com/losany">
+        <img src="https://github.com/losany.png" width="88" alt="losany" style="border-radius:50%" /><br/>
+        <b>losany</b>
+      </a>
+      <br/>
+      <sub>作者 / 维护者</sub>
+    </td>
+    <td>
+      PanBed 从界面到后端都由我一个人在维护。<br/>
+      用着有问题、想要新功能，直接开 <a href="https://github.com/losany/panbed/issues">Issue</a>，
+      或者到 <a href="https://github.com/losany">GitHub</a> 找我。
+    </td>
+  </tr>
+</table>
+
 ## License
 
 [AGPL-3.0](LICENSE) © PanBed contributors
@@ -258,6 +280,6 @@ Issue 和 PR 都欢迎。改前端请先 `npm run build`，改后端请保证 `m
 
 **如果这个项目对你有用，点个 Star ⭐**
 
-<sub>Built with Spring Boot & Vue · 用玻璃做的文件柜</sub>
+<sub>Made by <a href="https://github.com/losany">losany</a> · Spring Boot &amp; Vue · 用玻璃做的文件柜</sub>
 
 </div>

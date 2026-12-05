@@ -22,6 +22,18 @@
       <distribution>repo</distribution>
     </license>
   </licenses>
+  <developers>
+    <developer>
+      <id>losany</id>
+      <name>losany</name>
+      <url>https://github.com/losany</url>
+      <roles>
+        <role>author</role>
+        <role>maintainer</role>
+      </roles>
+    </developer>
+  </developers>
+
 
 
   <properties>
