@@ -15,6 +15,7 @@ public class AuthService {
 
     private final UserMapper users;
     private final JwtUtil jwt;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
     private final BCryptPasswordEncoder enc = new BCryptPasswordEncoder();
 
     @Value("${wps.default-quota-mb:512}")
@@ -26,10 +27,31 @@ public class AuthService {
     @Value("${wps.admin-password:admin123}")
     private String adminPass;
 
+    /** 应急用：启动时带这个值会把 admin 密码强制改成它（改完请去掉该配置） */
+    @Value("${wps.admin-reset-password:}")
+    private String adminResetPass;
+
     public AuthService(UserMapper users, JwtUtil jwt, org.springframework.jdbc.core.JdbcTemplate jdbc) {
         this.users = users;
         this.jwt = jwt;
+        this.jdbc = jdbc;
         ensureSchema(jdbc);
+    }
+
+    /** 用户改自己的密码：先验原密码，再写新哈希 */
+    @Transactional
+    public Map<String, Object> changePassword(long userId, String oldPwd, String newPwd) {
+        User u = users.findById(userId);
+        if (u == null) throw new WpsException("用户不存在", 404);
+        if (oldPwd == null || !enc.matches(oldPwd, u.getPasswordHash())) {
+            throw new WpsException("原密码不正确", 400);
+        }
+        if (newPwd == null || newPwd.length() < 6) throw new WpsException("新密码至少 6 位", 400);
+        if (newPwd.equals(oldPwd)) throw new WpsException("新密码不能与原密码相同", 400);
+        jdbc.update("update app_user set password_hash = ? where id = ?", enc.encode(newPwd), userId);
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("ok", true);
+        return m;
     }
 
     /** 首次启动自动建表（H2 / MySQL 通用） */
@@ -56,7 +78,10 @@ public class AuthService {
 
     @PostConstruct
     public void seedAdmin() {
-        if (users.countByUsername(adminUser) > 0) return;
+        if (users.countByUsername(adminUser) > 0) {
+            applyEmergencyReset();
+            return;
+        }
         User u = new User();
         u.setUsername(adminUser);
         u.setPasswordHash(enc.encode(adminPass));
@@ -65,6 +90,22 @@ public class AuthService {
         u.setQuotaBytes(10L * 1024 * 1024 * 1024);
         u.setRootDir("users/" + adminUser);
         users.insert(u);
+    }
+
+    /** 忘记密码时的后门：用 -Dwps.admin-reset-password=新密码 启动一次即可 */
+    private void applyEmergencyReset() {
+        if (adminResetPass == null || adminResetPass.isBlank()) return;
+        if (adminResetPass.length() < 6) {
+            System.err.println("[auth] wps.admin-reset-password 至少 6 位，已忽略");
+            return;
+        }
+        try {
+            jdbc.update("update app_user set password_hash = ? where username = ?",
+                    enc.encode(adminResetPass), adminUser);
+            System.out.println("[auth] 已按 wps.admin-reset-password 重置管理员密码，请重启前移除该配置");
+        } catch (Exception e) {
+            System.err.println("[auth] 重置管理员密码失败: " + e.getMessage());
+        }
     }
 
     @Transactional

@@ -28,6 +28,13 @@ public class AuthController {
         return auth.register(body.get("username"), body.get("password"), body.get("displayName"));
     }
 
+    @PostMapping("/password")
+    public Map<String, Object> changePassword(@RequestBody Map<String, String> body, HttpServletRequest req) {
+        long uid = jwt.verify(extract(req));
+        if (uid < 0) throw new WpsException("未登录", 401);
+        return auth.changePassword(uid, body.get("oldPassword"), body.get("newPassword"));
+    }
+
     @GetMapping("/me")
     public Map<String, Object> me(HttpServletRequest req) {
         long uid = jwt.verify(extract(req));

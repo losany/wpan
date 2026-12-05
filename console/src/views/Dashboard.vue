@@ -44,9 +44,9 @@
           </span>
         </div>
 
-        <span class="mebox" :title="user?.displayName || user?.username">
+        <button class="mebox" type="button" title="账号设置" @click="acctOpen = true">
           <span class="cb-av" :style="{ width: '36px', height: '36px' }">{{ initial }}</span>
-        </span>
+        </button>
       </header>
 
       <main class="cb-main">
@@ -456,6 +456,42 @@
       </transition>
 
       <transition name="fade">
+        <div v-if="acctOpen" class="cb-modal" @click.self="closeAcct">
+          <div class="cb-modal-box">
+            <h3><ShieldCheck :size="18" :stroke-width="2.2" />账号设置</h3>
+            <p class="cb-note">
+              当前账号 <b>{{ user?.username }}</b>
+              <span v-if="isAdmin"> · 管理员</span>
+              <br />
+              <sub class="cb-faint">用户名不可修改（云盘目录 users/{{ user?.username }} 与它绑定）</sub>
+            </p>
+
+            <label class="cb-field"><span>原密码</span>
+              <input class="cb-input" type="password" v-model="pwd.old" autocomplete="current-password" placeholder="当前密码" />
+            </label>
+            <label class="cb-field"><span>新密码</span>
+              <input class="cb-input" type="password" v-model="pwd.next" autocomplete="new-password" placeholder="至少 6 位" />
+            </label>
+            <label class="cb-field"><span>确认新密码</span>
+              <input class="cb-input" type="password" v-model="pwd.again" autocomplete="new-password" placeholder="再输一次" />
+            </label>
+
+            <p v-if="pwdErr" class="errline">{{ pwdErr }}</p>
+
+            <div class="cb-modal-foot">
+              <button class="cb-btn cb-btn-sm" type="button" @click="closeAcct">取消</button>
+              <button
+                class="cb-btn cb-btn-sm cb-btn-ink"
+                type="button"
+                :disabled="pwdBusy || !pwd.old || pwd.next.length < 6"
+                @click="doChangePwd"
+              >{{ pwdBusy ? '保存中…' : '保存' }}</button>
+            </div>
+          </div>
+        </div>
+      </transition>
+
+      <transition name="fade">
         <div v-if="moveOpen" class="cb-modal" @click.self="moveOpen = false">
           <div class="cb-modal-box">
             <h3><FolderInput :size="18" :stroke-width="2.2" />移动到文件夹</h3>
@@ -546,7 +582,7 @@ import { presetForName, hashString } from '../components/glass/art'
 import {
   RefreshCw, FolderPlus, Upload, UploadCloud, Trash2, Link2, X, Download, Pencil, Share2,
   File, FileText, FileSpreadsheet, FileArchive, FileAudio, FileVideo, FileCode, Presentation,
-  FolderInput, Eye, FolderOpen,
+  FolderInput, Eye, FolderOpen, ShieldCheck,
   LayoutGrid, List, Folder, Check
 } from 'lucide-vue-next'
 
@@ -1144,6 +1180,36 @@ const moveTargets = computed(() => {
   }
   return list
 })
+
+/* ---------- 账号设置（改自己的密码） ---------- */
+const acctOpen = ref(false)
+const pwd = reactive({ old: '', next: '', again: '' })
+const pwdBusy = ref(false)
+const pwdErr = ref('')
+
+function closeAcct() {
+  acctOpen.value = false
+  pwd.old = ''
+  pwd.next = ''
+  pwd.again = ''
+  pwdErr.value = ''
+}
+
+async function doChangePwd() {
+  pwdErr.value = ''
+  if (pwd.next.length < 6) { pwdErr.value = '新密码至少 6 位'; return }
+  if (pwd.next !== pwd.again) { pwdErr.value = '两次输入的新密码不一致'; return }
+  pwdBusy.value = true
+  try {
+    await api.changePassword(pwd.old, pwd.next)
+    closeAcct()
+    say('密码已更新')
+  } catch (e) {
+    pwdErr.value = e.message || '修改失败'
+  } finally {
+    pwdBusy.value = false
+  }
+}
 
 async function openMove() {
   await ensureRootDirs()

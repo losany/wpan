@@ -34,6 +34,8 @@ async function req(method, path, body, isForm) {
 }
 
 export const api = {
+  changePassword: (oldPassword, newPassword) => req('POST', '/api/auth/password', { oldPassword, newPassword }),
+
   login: (u, p) => req('POST', '/api/auth/login', { username: u, password: p }),
   register: (u, p, d) => req('POST', '/api/auth/register', { username: u, password: p, displayName: d }),
   me: () => req('GET', '/api/auth/me'),

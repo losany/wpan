@@ -205,7 +205,13 @@ cd console && npm run dev
 <details>
 <summary><b>忘记管理员密码怎么办？</b></summary>
 
-用 `ADMIN_PASSWORD` 环境变量重启一次即可重置（首次启动或密码为空时生效）；也可以直接改数据库 `app_user` 表。
+用一次性启动参数重置：
+
+```bash
+java -jar wpan.jar --wps.admin-reset-password=你的新密码
+```
+
+启动日志出现「已按 wps.admin-reset-password 重置管理员密码」即可登录，之后**去掉这个参数再启动**，否则每次启动都会重置。
 </details>
 
 ## 项目结构
