@@ -115,7 +115,6 @@
           </button>
         </div>
 
-        <p class="hint muted">默认管理员 admin / admin123</p>
       </div>
     </main>
 
@@ -438,7 +437,6 @@ onMounted(() => {
 .foot { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 18px; }
 .muted { color: #94a3b8; }
 .tiny { font-size: 12px; }
-.hint { text-align: center; font-size: 11px; margin: 14px 0 0; }
 
 /* ============ 页脚 ============ */
 .lfoot {
