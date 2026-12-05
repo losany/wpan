@@ -6,7 +6,7 @@
       <header class="cb-topbar">
         <button class="brand" type="button" @click="router.push('/dashboard')">
           <span class="brandmark">星</span>
-          <span class="brandtext"><b>Hutch</b><small>Hutch</small></span>
+          <span class="brandtext"><b>PanBed</b><small>PanBed</small></span>
         </button>
 
         <PillTabs class="navtabs" :items="navTabs" :model-value="tabKey" @update:model-value="onTab" />
@@ -249,7 +249,7 @@
           <div v-else-if="!fileItems.length && !dirItems.length" class="emptybox" @click="pick">
             <UploadCloud :size="26" :stroke-width="1.6" />
             <b>把文件拖进来，或点这里选择</b>
-            <small>存入云端 · Hutch/users/{{ asUser || user?.username }}{{ path ? '/' + path : '' }}</small>
+            <small>存入云端 · PanBed/users/{{ asUser || user?.username }}{{ path ? '/' + path : '' }}</small>
           </div>
 
           <div v-if="fileItems.length && layout === 'grid'" class="fgrid">
@@ -443,7 +443,7 @@
             <h3><Trash2 :size="18" :stroke-width="2.2" />删除{{ delTarget.dir ? '文件夹' : '文件' }}</h3>
             <p class="cb-note">
               确定要删除「<b>{{ delTarget.name }}</b>」吗？<template v-if="!delTarget.dir">（{{ fmtSize(delTarget.size) }}）</template><br />
-              删除后无法从Hutch恢复。
+              删除后无法从PanBed恢复。
             </p>
             <div class="cb-modal-foot">
               <button class="cb-btn cb-btn-sm" type="button" @click="delTarget = null">取消</button>
@@ -485,7 +485,7 @@
         <div v-if="batchDelOpen" class="cb-modal" @click.self="batchDelOpen = false">
           <div class="cb-modal-box">
             <h3><Trash2 :size="18" :stroke-width="2.2" />删除 {{ selCount }} 项</h3>
-            <p class="cb-note">删除后从 Hutch 回收站可恢复（保留 90 天）。</p>
+            <p class="cb-note">删除后从 PanBed 回收站可恢复（保留 90 天）。</p>
             <div class="cb-modal-foot">
               <button class="cb-btn cb-btn-sm" type="button" @click="batchDelOpen = false">取消</button>
               <button class="cb-btn cb-btn-sm cb-btn-danger" type="button" :disabled="batchBusy" @click="batchDelete">
@@ -628,7 +628,7 @@ const renameOpen = ref(false)
 const renameTarget = ref(null)
 const newName = ref('')
 const renaming = ref(false)
-const layout = ref(localStorage.getItem('hutch_layout') || 'grid')
+const layout = ref(localStorage.getItem('panbed_layout') || 'grid')
 const allUsers = ref([])
 /* 只有存在「其他用户」时才显示右上角的用户切换下拉 */
 const otherUsers = computed(() => allUsers.value.filter((u) => String(u.username) !== String(user.value?.username || '')))
@@ -1290,7 +1290,7 @@ function openViewer(it) {
 async function shareFile(it) {
   try {
     const r = await api.link(path.value || '', it.name, asUser.value || undefined)
-    const rel = r.share || ('/share?p=' + encodeURIComponent(r.objectPath) + '&t=hutch')
+    const rel = r.share || ('/share?p=' + encodeURIComponent(r.objectPath) + '&t=panbed')
     const url = location.origin + '/#' + rel
     const ok = await copyText(url)
     if (ok) {
@@ -1331,7 +1331,7 @@ function download(it) {
   a.download = it.name
   a.click()
 }
-function setLayout(m) { layout.value = m; localStorage.setItem('hutch_layout', m) }
+function setLayout(m) { layout.value = m; localStorage.setItem('panbed_layout', m) }
 function openRename(it) { renameTarget.value = it; newName.value = it.name; renameOpen.value = true }
 async function doRename() {
   if (!renameTarget.value || !newName.value) return

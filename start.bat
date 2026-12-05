@@ -4,7 +4,7 @@ setlocal
 cd /d "%~dp0"
 
 echo ============================================
-echo   Hutch - self-hosted object storage
+echo   PanBed - self-hosted object storage
 echo ============================================
 echo.
 
@@ -25,7 +25,7 @@ if not exist "..\wps_profile.real.json" (
     )
 )
 
-if not exist "target\hutch.jar" (
+if not exist "target\panbed.jar" (
     echo [build] packaging ...
     call mvn -B -q -DskipTests package
     if errorlevel 1 (
@@ -36,7 +36,7 @@ if not exist "target\hutch.jar" (
 )
 
 echo [run] http://localhost:8080/
-start "" javaw -jar "target\hutch.jar" --server.port=8080
+start "" javaw -jar "target\panbed.jar" --server.port=8080
 timeout /t 8 /nobreak >nul
 start "" http://localhost:8080/
 endlocal

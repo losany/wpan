@@ -6,7 +6,7 @@
       <header class="cb-topbar">
         <button class="brand" type="button" @click="router.push('/dashboard')">
           <span class="brandmark">星</span>
-          <span class="brandtext"><b>Hutch</b><small>Hutch</small></span>
+          <span class="brandtext"><b>PanBed</b><small>PanBed</small></span>
         </button>
 
         <PillTabs class="navtabs" :items="adminTabs" :model-value="tab" @update:model-value="onTab" />
@@ -49,7 +49,7 @@
             </div>
             <span class="caparrow">→</span>
             <div class="capcell">
-              <span>Hutch占用</span>
+              <span>PanBed占用</span>
               <b>{{ fmtSize(cap.projectUsed) }}</b>
               <small>{{ cap.userCount }} 用户 · 配额 {{ fmtSize(cap.quotaSum) }}</small>
             </div>
@@ -59,8 +59,8 @@
               <small>已用 {{ fmtSize(cap.personal.used) }}</small>
             </div>
           </div>
-          <div class="capmeter" role="img" :aria-label="'Hutch占企业已用 ' + ratioPct.toFixed(2) + '%'"><i :style="{ width: Math.min(100, ratioPct) + '%' }"></i></div>
-          <p class="capfoot">Hutch占企业已用 <b>{{ ratioPct.toFixed(2) }}%</b></p>
+          <div class="capmeter" role="img" :aria-label="'PanBed占企业已用 ' + ratioPct.toFixed(2) + '%'"><i :style="{ width: Math.min(100, ratioPct) + '%' }"></i></div>
+          <p class="capfoot">PanBed占企业已用 <b>{{ ratioPct.toFixed(2) }}%</b></p>
         </section>
 
         <section class="kpis">
@@ -80,7 +80,7 @@
             <p class="ksub">企业占用 {{ capUnlimited ? '无限制' : fmtSize(cap.corp.quota) }}</p>
           </article>
           <article class="cb-tile cb-coral kpi cb-land" style="animation-delay: .28s">
-            <h2>Hutch占比</h2>
+            <h2>PanBed占比</h2>
             <p class="bignum">{{ ratioPct.toFixed(2) }}<small>%</small></p>
             <p class="ksub">企业已用 {{ fmtSize(cap.corp.usage) }}</p>
           </article>

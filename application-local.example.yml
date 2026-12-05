@@ -5,6 +5,6 @@ spring:
 
 wps:
   group-id: "YOUR_GROUP_ID"
-  view-token: hutch
+  view-token: panbed
   jwt-secret: "CHANGE_ME_TO_A_LONG_RANDOM_SECRET"
   admin-password: CHANGE_ME

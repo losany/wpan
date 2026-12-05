@@ -1,9 +1,9 @@
 <template>
   <div class="dockrail">
     <nav class="cb-dock" aria-label="主导航">
-      <button class="cb-dock-btn brandbtn" type="button" :title="'Hutch'" @click="go('/dashboard')">
+      <button class="cb-dock-btn brandbtn" type="button" :title="'PanBed'" @click="go('/dashboard')">
         <span class="brandmark">星</span>
-        <span class="cb-tipr">Hutch</span>
+        <span class="cb-tipr">PanBed</span>
       </button>
 
       <span class="cb-dock-sep"></span>

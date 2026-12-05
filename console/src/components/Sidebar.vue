@@ -3,8 +3,8 @@
     <div class="brand">
       <div class="logo">星</div>
       <div class="bt">
-        <div class="bn">Hutch</div>
-        <div class="bs">Hutch</div>
+        <div class="bn">PanBed</div>
+        <div class="bs">PanBed</div>
       </div>
     </div>
 

@@ -19,7 +19,7 @@ public class ShareController {
             "jpg", "jpeg", "png", "gif", "webp", "bmp", "svg", "ico", "avif", "heic", "tiff"
     };
 
-    @Value("${wps.view-token:hutch}")
+    @Value("${wps.view-token:panbed}")
     private String viewToken;
 
     @GetMapping("/api/share/info")

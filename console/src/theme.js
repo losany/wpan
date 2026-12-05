@@ -1,8 +1,8 @@
 import { reactive, watchEffect } from 'vue'
 
-const THEME_KEY = 'hutch_theme'
-const PALETTE_KEY = 'hutch_palette'
-const PALETTE_VER = 'hutch_palette_v2'
+const THEME_KEY = 'panbed_theme'
+const PALETTE_KEY = 'panbed_palette'
+const PALETTE_VER = 'panbed_palette_v2'
 
 /* 顺序与原版一致：mono 是默认 */
 export const PALETTES = [
@@ -12,7 +12,7 @@ export const PALETTES = [
   { id: 'sage', label: '鼠尾草', sw: ['#234a3a', '#bfe0c4', '#ece2a8', '#e9c9a7'] }
 ]
 
-const PERF_KEY = 'hutch_perf'
+const PERF_KEY = 'panbed_perf'
 
 function read(key, fallback) {
   try { return localStorage.getItem(key) || fallback } catch { return fallback }

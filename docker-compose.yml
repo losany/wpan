@@ -1,7 +1,7 @@
 services:
   db:
     image: mysql:8.0
-    container_name: hutch-db
+    container_name: panbed-db
     restart: unless-stopped
     command:
       - --character-set-server=utf8mb4
@@ -9,8 +9,8 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
       MYSQL_DATABASE: wpsoss
-      MYSQL_USER: ${DB_USER:-hutch}
-      MYSQL_PASSWORD: ${DB_PASSWORD:-hutch}
+      MYSQL_USER: ${DB_USER:-panbed}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-panbed}
     volumes:
       - db:/var/lib/mysql
     healthcheck:
@@ -22,20 +22,20 @@ services:
 
   app:
     build: .
-    image: hutch:latest
-    container_name: hutch
+    image: panbed:latest
+    container_name: panbed
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
     environment:
       DB_URL: jdbc:mysql://db:3306/wpsoss?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false&rewriteBatchedStatements=true
-      DB_USER: ${DB_USER:-hutch}
-      DB_PASSWORD: ${DB_PASSWORD:-hutch}
+      DB_USER: ${DB_USER:-panbed}
+      DB_PASSWORD: ${DB_PASSWORD:-panbed}
       GROUP_ID: ${GROUP_ID:-}
       JWT_SECRET: ${JWT_SECRET:-please-change-this-secret}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
-      VIEW_TOKEN: ${VIEW_TOKEN:-hutch}
+      VIEW_TOKEN: ${VIEW_TOKEN:-panbed}
       TZ: Asia/Shanghai
     ports:
       - "${APP_PORT:-8080}:8080"

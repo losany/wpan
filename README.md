@@ -1,8 +1,8 @@
 <div align="center">
 
-# Hutch
+# PanBed
 
-**自建图床 / 对象存储，界面是玻璃的。**
+**网盘图床 · 自建对象存储 · 界面是玻璃的**
 
 把网盘当 S3 用 · 单 jar 部署 · 深浅双主题
 
@@ -15,6 +15,15 @@
 
 [Docker 部署](#docker-部署) · [本地运行](#本地运行) · [配置](#配置) · [接口](#接口速览) · [常见问题](#常见问题)
 
+<br/>
+
+<p align="center">
+  <img src="docs/screenshot-light.png" width="49%" alt="PanBed 浅色主题" />
+  <img src="docs/screenshot-dark.png" width="49%" alt="PanBed 深色主题" />
+</p>
+
+<p align="center"><sub>浅色 / 深色两套主题，同一份数据</sub></p>
+
 </div>
 
 ---
@@ -23,7 +32,7 @@
 
 网盘的 API 能存文件，但没有管理界面；对象存储有 SDK，但要花钱、要配 CDN、要写一堆上传逻辑。
 
-Hutch 把两头接起来：**底层用网盘当存储**，**上层给你一个像样的文件管理器**。一个 jar、一个 MySQL 就能跑，图片走服务端缩略图，几千张也不卡。
+PanBed 把两头接起来：**底层用网盘当存储**，**上层给你一个像样的文件管理器**。一个 jar、一个 MySQL 就能跑，图片走服务端缩略图，几千张也不卡。
 
 - 不想为图床单独买 OSS 的人
 - 手上的网盘空间闲着，想拿来做图床 / 附件仓库
@@ -33,7 +42,7 @@ Hutch 把两头接起来：**底层用网盘当存储**，**上层给你一个�
 
 ```mermaid
 flowchart LR
-    B[浏览器] -->|/api 增删改查| A[Hutch<br/>Spring Boot]
+    B[浏览器] -->|/api 增删改查| A[PanBed<br/>Spring Boot]
     B -->|/view?w=560 缩略图| A
     A --> M[(MySQL<br/>用户 / 审计 / 设置)]
     A --> C1[内存缓存<br/>LRU]
@@ -46,6 +55,21 @@ flowchart LR
     style A fill:#1f2937,stroke:#60a5fa,color:#fff
     style S fill:#111827,stroke:#9ca3af,color:#fff
 ```
+
+## 基于 WPS 云盘
+
+底层调的是 **WPS 云盘（金山文档）** 的开放接口——文件真实存在你自己的云盘里，PanBed 只是一层界面。
+
+| WPS 能力 | PanBed 怎么用 |
+|:--|:--|
+| 分片上传 / 秒传 | 大文件走 multipart，内容已存在时直接复用 |
+| 目录树 | 文件夹就是云盘目录，手机 / 电脑的 WPS 里能看到同一批文件 |
+| 批量任务 `batch/task/move` | 一次请求移动几十个文件，50 个约 0.5 秒 |
+| 直链与缩略 | `/view?w=` 服务端代理，不把 cookie 暴露给浏览器 |
+| 空间配额 | 右上角实时显示云盘剩余空间 |
+| 登录态 | `KeepAlive` 定时探活，cookie 失效会在页面顶部提示 |
+
+好处很直接：**不用买 OSS、不用配 CDN、不用管备份**——空间是你自己的，数据也在你自己账号下。
 
 ## 特性
 
@@ -96,7 +120,7 @@ cd console && npm install && npm run build && cd ..
 mvn -DskipTests package
 
 # 运行
-java -jar target/hutch.jar
+java -jar target/panbed.jar
 ```
 
 默认账号 `admin / admin123`，**登录后第一件事就是改密码**。
@@ -125,7 +149,7 @@ wps:
 | `DB_URL` | MySQL 连接串 | `localhost:3306/wpsoss` |
 | `DB_USER` / `DB_PASSWORD` | 数据库账号 | `wpsoss` / 空 |
 | `GROUP_ID` | 网盘空间 ID | 空 |
-| `VIEW_TOKEN` | 图片预览与分享 token | `hutch` |
+| `VIEW_TOKEN` | 图片预览与分享 token | `panbed` |
 | `JWT_SECRET` | 登录签名密钥 | 占位值，**必须改** |
 | `ADMIN_PASSWORD` | 初始管理员密码 | `admin123` |
 | `WPS_PROFILE` | 网盘凭据文件路径 | `wps_profile.real.json` |
@@ -182,12 +206,6 @@ cd console && npm run dev
 用 `ADMIN_PASSWORD` 环境变量重启一次即可重置（首次启动或密码为空时生效）；也可以直接改数据库 `app_user` 表。
 </details>
 
-<details>
-<summary><b>为什么没有截图中……</b></summary>
-
-作者的照片在实例里，不便公开。你可以 `docker compose up` 后自己看，或者 PR 一张截图。
-</details>
-
 ## 项目结构
 
 <details>
@@ -217,7 +235,7 @@ Issue 和 PR 都欢迎。改前端请先 `npm run build`，改后端请保证 `m
 
 ## License
 
-[MIT](LICENSE) © Hutch contributors
+[MIT](LICENSE) © PanBed contributors
 
 <div align="center">
 

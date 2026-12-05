@@ -3,7 +3,7 @@
     <header class="sh-top">
       <button class="brand" type="button" @click="enterApp">
         <span class="brandmark">星</span>
-        <span class="brandtext"><b>Hutch</b><small>Hutch</small></span>
+        <span class="brandtext"><b>PanBed</b><small>PanBed</small></span>
       </button>
       <div class="grow"></div>
       <span v-if="info && info.ext" class="chip mono">{{ info.ext.toUpperCase() }}</span>
@@ -56,7 +56,7 @@
       </section>
 
       <p class="sh-foot">
-        由 <b>Hutch</b> 提供 · <a href="#/dashboard" @click.prevent="enterApp">进入我的空间</a>
+        由 <b>PanBed</b> 提供 · <a href="#/dashboard" @click.prevent="enterApp">进入我的空间</a>
       </p>
     </main>
 
@@ -152,7 +152,7 @@ onMounted(async () => {
     const data = await r.json().catch(() => ({}))
     if (!r.ok || data.ok === false) throw new Error(data.detail || ('HTTP ' + r.status))
     info.value = data
-    document.title = data.name + ' · Hutch'
+    document.title = data.name + ' · PanBed'
     loading.value = false
 
     /* 体积：优先 HEAD 的 content-length，退化为 GET 的 blob 大小 */

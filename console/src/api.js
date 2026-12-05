@@ -1,5 +1,5 @@
-const TOKEN_KEY = 'hutch_token'
-const USER_KEY = 'hutch_user'
+const TOKEN_KEY = 'panbed_token'
+const USER_KEY = 'panbed_user'
 
 export function getToken() { return localStorage.getItem(TOKEN_KEY) }
 export function getUser() {
