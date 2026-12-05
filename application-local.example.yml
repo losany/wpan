@@ -1,0 +1,10 @@
+# 复制到项目外（与 jar 同级或上一级），改名为 application-local.yml
+spring:
+  datasource:
+    password: CHANGE_ME
+
+wps:
+  group-id: "YOUR_GROUP_ID"
+  view-token: hutch
+  jwt-secret: "CHANGE_ME_TO_A_LONG_RANDOM_SECRET"
+  admin-password: CHANGE_ME

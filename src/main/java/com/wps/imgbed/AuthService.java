@@ -1,0 +1,135 @@
+package com.wps.imgbed;
+
+import jakarta.annotation.PostConstruct;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import com.wps.imgbed.mapper.UserMapper;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+@Service
+public class AuthService {
+
+    private final UserMapper users;
+    private final JwtUtil jwt;
+    private final BCryptPasswordEncoder enc = new BCryptPasswordEncoder();
+
+    @Value("${wps.default-quota-mb:512}")
+    private long defaultQuotaMb;
+
+    @Value("${wps.admin-username:admin}")
+    private String adminUser;
+
+    @Value("${wps.admin-password:admin123}")
+    private String adminPass;
+
+    public AuthService(UserMapper users, JwtUtil jwt, org.springframework.jdbc.core.JdbcTemplate jdbc) {
+        this.users = users;
+        this.jwt = jwt;
+        ensureSchema(jdbc);
+    }
+
+    /** 首次启动自动建表（H2 / MySQL 通用） */
+    private void ensureSchema(org.springframework.jdbc.core.JdbcTemplate jdbc) {
+        try {
+            jdbc.execute("create table if not exists app_user ("
+                    + "id bigint auto_increment primary key, "
+                    + "username varchar(64) not null, "
+                    + "password_hash varchar(128) not null, "
+                    + "display_name varchar(64), "
+                    + "role varchar(16) not null default 'USER', "
+                    + "quota_bytes bigint not null default 536870912, "
+                    + "used_bytes bigint not null default 0, "
+                    + "root_dir varchar(255), "
+                    + "enabled boolean not null default true, "
+                    + "created_at timestamp not null)");
+            jdbc.execute("create unique index if not exists uk_app_user_name on app_user(username)");
+            try { jdbc.execute("alter table app_user add column if not exists member_level varchar(16) default 'FREE'"); } catch (Exception ignore) {}
+            try { jdbc.execute("alter table app_user add column if not exists member_expire_at timestamp null"); } catch (Exception ignore) {}
+        } catch (Exception e) {
+            // 索引可能已存在，忽略
+        }
+    }
+
+    @PostConstruct
+    public void seedAdmin() {
+        if (users.countByUsername(adminUser) > 0) return;
+        User u = new User();
+        u.setUsername(adminUser);
+        u.setPasswordHash(enc.encode(adminPass));
+        u.setDisplayName("管理员");
+        u.setRole("ADMIN");
+        u.setQuotaBytes(10L * 1024 * 1024 * 1024);
+        u.setRootDir("users/" + adminUser);
+        users.insert(u);
+    }
+
+    @Transactional
+    public Map<String, Object> register(String username, String password, String displayName) {
+        if (username == null || username.length() < 3 || username.length() > 32) {
+            throw new WpsException("用户名需 3~32 字符", 400);
+        }
+        if (!username.matches("[A-Za-z0-9_.-]+")) {
+            throw new WpsException("用户名只能用字母数字和 _ . -", 400);
+        }
+        if (password == null || password.length() < 6) {
+            throw new WpsException("密码至少 6 位", 400);
+        }
+        if (users.countByUsername(username) > 0) {
+            throw new WpsException("用户名已被占用", 409);
+        }
+        User u = new User();
+        u.setUsername(username);
+        u.setPasswordHash(enc.encode(password));
+        u.setDisplayName(displayName == null || displayName.isBlank() ? username : displayName);
+        u.setRole("USER");
+        u.setQuotaBytes(defaultQuotaMb * 1024 * 1024);
+        u.setRootDir("users/" + username);
+        u.setMemberLevel("FREE");
+        users.insert(u);
+        return tokenPayload(u);
+    }
+
+    public Map<String, Object> login(String username, String password) {
+        User u = users.findByUsername(username);
+        if (u == null) throw new WpsException("用户名或密码错误", 401);
+        if (!u.isEnabled()) throw new WpsException("账号已禁用", 403);
+        if (!enc.matches(password, u.getPasswordHash())) {
+            throw new WpsException("用户名或密码错误", 401);
+        }
+        return tokenPayload(u);
+    }
+
+    private Map<String, Object> tokenPayload(User u) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("token", jwt.sign(u.getId(), u.getUsername()));
+        m.put("user", view(u));
+        return m;
+    }
+
+    public Map<String, Object> view(User u) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", u.getId());
+        m.put("username", u.getUsername());
+        m.put("displayName", u.getDisplayName());
+        m.put("role", u.getRole());
+        m.put("quotaBytes", u.getQuotaBytes());
+        m.put("usedBytes", u.getUsedBytes());
+        m.put("rootDir", u.getRootDir());
+        m.put("enabled", u.isEnabled());
+        m.put("memberLevel", u.getMemberLevel() == null ? "FREE" : u.getMemberLevel());
+        m.put("memberExpireAt", u.getMemberExpireAt() == null ? null : u.getMemberExpireAt().toString());
+        m.put("unlimited", "ADMIN".equalsIgnoreCase(u.getRole()));
+        m.put("createdAt", u.getCreatedAt() == null ? null : u.getCreatedAt().toString());
+        return m;
+    }
+
+    public User require(long uid) {
+        User u = users.findById(uid);
+        if (u == null) throw new WpsException("用户不存在", 401);
+        return u;
+    }
+}

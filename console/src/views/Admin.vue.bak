@@ -1,0 +1,244 @@
+<template>
+  <div class="layout">
+    <Sidebar active="admin" />
+    <div class="page">
+      <div class="topbar">
+        <span class="ttl">后台管理</span>
+        <div class="tabs">
+          <button :class="{ on: tab === 'users' }" @click="tab = 'users'"><Users :size="15" :stroke-width="2.4" /><span>用户</span></button>
+          <button :class="{ on: tab === 'audit' }" @click="tab = 'audit'"><ScrollText :size="15" :stroke-width="2.4" /><span>审计</span></button>
+          <button :class="{ on: tab === 'settings' }" @click="tab = 'settings'"><Settings :size="15" :stroke-width="2.4" /><span>设置</span></button>
+          <button :class="{ on: tab === 'monitor' }" @click="tab = 'monitor'"><Activity :size="15" :stroke-width="2.4" /><span>监控</span></button>
+        </div>
+        <div class="spacer"></div>
+        <template v-if="tab === 'users'">
+          <button class="btn" @click="openCreate"><UserPlus :size="15" :stroke-width="2.4" /><span>新建用户</span></button>
+          <button class="btn" @click="exportCsv"><Download :size="15" :stroke-width="2.4" /><span>导出 CSV</span></button>
+        </template>
+        <span class="muted tiny">共 {{ total }} 个用户</span>
+      </div>
+
+      <main class="main">
+        <!-- 容量总览 -->
+        <div class="capcard">
+          <div class="caphead">
+            <Cloud :size="17" :stroke-width="2.4" />
+            <span>云端容量总览</span>
+            <span class="capgroup">group {{ cap.group || '-' }}</span>
+            <div class="spacer"></div>
+            <button class="mini-refresh" @click="loadCapacity"><RefreshCw :size="13" :stroke-width="2.4" /></button>
+          </div>
+          <div class="capsplit">
+            <div class="capside">
+              <div class="caplabel">企业空间</div>
+              <div class="capbig">{{ capUnlimited ? '无限制' : fmtSize(cap.corp.quota) }}</div>
+              <div class="capsub">已用 {{ fmtSize(cap.corp.usage) }}</div>
+            </div>
+            <div class="caparrow">→</div>
+            <div class="capside">
+              <div class="caplabel">星柜占用</div>
+              <div class="capbig accent">{{ fmtSize(cap.projectUsed) }}</div>
+              <div class="capsub">{{ cap.userCount }} 个用户 · 配额合计 {{ fmtSize(cap.quotaSum) }}</div>
+            </div>
+            <div class="capside">
+              <div class="caplabel">个人空间</div>
+              <div class="capbig">{{ fmtSize(cap.personal.total) }}</div>
+              <div class="capsub">已用 {{ fmtSize(cap.personal.used) }}</div>
+            </div>
+          </div>
+          <div class="capbar"><i :style="{ width: ratioPct + '%' }"></i></div>
+          <div class="capfoot">星柜占企业已用空间的 <b>{{ ratioPct.toFixed(2) }}%</b></div>
+        </div>
+
+        <!-- ===== 用户 TAB ===== -->
+        <template v-if="tab === 'users'">
+          <div class="bar">
+            <input class="inp search" v-model="q" placeholder="搜索用户名 / 昵称" @keyup.enter="load(0)" />
+            <button class="btn" @click="load(0)"><Search :size="15" :stroke-width="2.4" /><span>搜索</span></button>
+            <div class="spacer"></div>
+            <label class="check-all">
+              <input type="checkbox" :checked="allChecked" @change="toggleAll($event.target.checked)" />
+              <span>全选本页</span>
+            </label>
+          </div>
+
+          <div class="batch" v-if="selected.length">
+            <span class="cnt">已选 <b>{{ selected.length }}</b> 个</span>
+            <input class="inp mini" type="number" min="0" step="0.1" v-model.number="batchGb" />
+            <span class="unit">GB</span>
+            <button class="btn primary" @click="applyBatch" :disabled="batchBusy"><SlidersHorizontal :size="14" :stroke-width="2.4" /><span>分配容量</span></button>
+            <button class="btn" @click="batchSetEnabled(false)"><Ban :size="14" :stroke-width="2.4" /><span>批量禁用</span></button>
+            <button class="btn" @click="batchSetEnabled(true)"><CheckCircle2 :size="14" :stroke-width="2.4" /><span>批量启用</span></button>
+            <button class="btn danger" @click="batchDel"><Trash2 :size="14" :stroke-width="2.4" /><span>批量删除</span></button>
+            <button class="btn" @click="clearSel">取消</button>
+          </div>
+
+          <p v-if="error" class="err">{{ error }}</p>
+
+          <div class="card table-wrap">
+            <table>
+              <thead><tr>
+                <th class="cw"><input type="checkbox" :checked="allChecked" @change="toggleAll($event.target.checked)" /></th>
+                <th class="cw">ID</th><th>用户名</th><th>昵称</th><th class="cw">角色</th>
+                <th class="qcol">存储容量（可直接改）</th><th>已用</th><th class="cw">状态</th><th class="acol">操作</th>
+              </tr></thead>
+              <tbody>
+                <tr v-for="u in items" :key="u.id" :class="{ sel: selected.includes(u.id) }">
+                  <td class="cw"><input type="checkbox" :value="u.id" :checked="selected.includes(u.id)" @change="toggleOne(u.id, $event.target.checked)" :disabled="u.id === me?.id" /></td>
+                  <td class="mono muted">{{ u.id }}</td>
+                  <td><span class="uname">{{ u.username }}</span><span v-if="u.id === me?.id" class="self">你</span></td>
+                  <td class="muted">{{ u.displayName }}</td>
+                  <td class="cw"><span class="role" :class="u.role === 'ADMIN' ? 'adm' : ''">{{ u.role }}</span></td>
+                  <td class="qcol">
+                    <div class="qedit">
+                      <input type="number" min="0" step="0.1" :value="gbOf(u)" @change="onQuotaInput(u, $event)" @keyup.enter="onQuotaInput(u, $event)" @blur="onQuotaInput(u, $event)" />
+                      <span class="u">GB</span>
+                      <span v-if="savedId === u.id" class="saved">已保存</span>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="ubar"><i :style="{ width: Math.min(u.percent, 100) + '%' }" :class="u.percent > 90 ? 'bad' : u.percent > 70 ? 'warn' : ''"></i></div>
+                    <span class="mono tiny">{{ fmtSize(u.usedBytes) }} · {{ u.percent }}%</span>
+                  </td>
+                  <td class="cw"><span :class="u.enabled ? 'on' : 'off'">{{ u.enabled ? '启用' : '禁用' }}</span></td>
+                  <td class="acol">
+                    <div class="acts">
+                      <button class="mini" @click="toggleEnabled(u)" :disabled="u.id === me?.id">{{ u.enabled ? '禁用' : '启用' }}</button>
+                      <button class="mini" @click="toggleRole(u)" :disabled="u.id === me?.id">{{ u.role === 'ADMIN' ? '降级' : '升管' }}</button>
+                      <button class="mini" @click="resetPwd(u)">改密</button>
+                      <button class="mini" @click="goFiles(u)">文件</button>
+                      <button class="mini del" @click="del(u)" :disabled="u.id === me?.id">删除</button>
+                    </div>
+                  </td>
+                </tr>
+                <tr v-if="!loading && items.length === 0"><td colspan="9" class="empty">没有找到用户</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pager" v-if="total > size">
+            <button class="btn" :disabled="page === 0" @click="load(page - 1)">上一页</button>
+            <span class="muted tiny">{{ page + 1 }} / {{ Math.ceil(total / size) }}</span>
+            <button class="btn" :disabled="(page + 1) * size >= total" @click="load(page + 1)">下一页</button>
+          </div>
+        </template>
+
+        <!-- ===== 审计 TAB ===== -->
+        <template v-if="tab === 'audit'">
+          <div class="bar">
+            <select class="inp sel-sm" v-model="auditAction" @change="loadAudit(0)">
+              <option value="">全部动作</option>
+              <option v-for="a in auditKinds" :key="a.action" :value="a.action">{{ a.action }} ({{ a.cnt }})</option>
+            </select>
+            <input class="inp search" v-model="auditActor" placeholder="操作者 / 目标" @keyup.enter="loadAudit(0)" />
+            <button class="btn" @click="loadAudit(0)"><Search :size="15" :stroke-width="2.4" /><span>搜索</span></button>
+            <div class="spacer"></div>
+            <span class="muted tiny">共 {{ auditTotal }} 条</span>
+          </div>
+
+          <div class="card table-wrap">
+            <table>
+              <thead><tr><th class="cw">ID</th><th>时间</th><th>操作者</th><th class="cw">动作</th><th>目标</th><th>详情</th><th class="cw">IP</th></tr></thead>
+              <tbody>
+                <tr v-for="r in audits" :key="r.id">
+                  <td class="mono muted">{{ r.id }}</td>
+                  <td class="mono tiny">{{ fmtTime(r.createdAt) }}</td>
+                  <td>{{ r.actorName || '-' }}</td>
+                  <td class="cw"><span class="act" :class="actClass(r.action)">{{ r.action }}</span></td>
+                  <td class="tiny">{{ r.targetType }}<span v-if="r.targetId"> · {{ r.targetId }}</span></td>
+                  <td class="tiny muted det">{{ r.detail }}</td>
+                  <td class="cw mono tiny">{{ r.ip }}</td>
+                </tr>
+                <tr v-if="audits.length === 0"><td colspan="7" class="empty">暂无日志</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pager" v-if="auditTotal > auditSize">
+            <button class="btn" :disabled="auditPage === 0" @click="loadAudit(auditPage - 1)">上一页</button>
+            <span class="muted tiny">{{ auditPage + 1 }} / {{ Math.ceil(auditTotal / auditSize) }}</span>
+            <button class="btn" :disabled="(auditPage + 1) * auditSize >= auditTotal" @click="loadAudit(auditPage + 1)">下一页</button>
+          </div>
+        </template>
+
+        <!-- ===== 设置 TAB ===== -->
+        <template v-if="tab === 'settings'">
+          <div class="card setcard">
+            <div class="setrow">
+              <div class="setinfo"><div class="setname">开放注册</div><div class="setdesc">关闭后新用户无法自助注册，只能由管理员创建</div></div>
+              <label class="switch"><input type="checkbox" v-model="form.allow_register" /><span></span></label>
+            </div>
+            <div class="setrow">
+              <div class="setinfo"><div class="setname">维护模式</div><div class="setdesc">开启后普通用户访问会被拦截</div></div>
+              <label class="switch"><input type="checkbox" v-model="form.maintenance" /><span></span></label>
+            </div>
+            <div class="setrow" v-if="form.maintenance">
+              <div class="setinfo"><div class="setname">维护提示文案</div></div>
+              <input class="inp s-inp" v-model="form.maintenance_msg" />
+            </div>
+            <div class="setrow">
+              <div class="setinfo"><div class="setname">单文件上限（MB）</div><div class="setdesc">超过此大小的上传会被拒绝</div></div>
+              <input class="inp s-inp" type="number" min="1" v-model.number="form.max_upload_mb" />
+            </div>
+            <div class="setrow">
+              <div class="setinfo"><div class="setname">注册默认配额（MB）</div><div class="setdesc">新用户注册时自动分配的容量</div></div>
+              <input class="inp s-inp" type="number" min="0" v-model.number="form.register_quota_mb" />
+            </div>
+            <div class="setrow">
+              <div class="setinfo"><div class="setname">站点名称</div><div class="setdesc">显示在登录页和标题</div></div>
+              <input class="inp s-inp" v-model="form.site_name" />
+            </div>
+            <div class="setfoot">
+              <button class="btn primary" @click="saveSettings" :disabled="setBusy"><Save :size="15" :stroke-width="2.4" /><span>保存设置</span></button>
+            </div>
+          </div>
+        </template>
+
+        <!-- ===== 监控 TAB ===== -->
+        <template v-if="tab === 'monitor'">
+          <div class="mono-grid">
+            <div class="mcard"><div class="mk">WPS 延迟</div><div class="mv">{{ mon.health?.wps_latency_ms ?? '-' }} ms</div></div>
+            <div class="mcard"><div class="mk">内存缓存</div><div class="mv">{{ mon.health?.mem_cache ?? '-' }} 条</div></div>
+            <div class="mcard"><div class="mk">Redis</div><div class="mv">{{ mon.health?.redis ?? '-' }}</div></div>
+            <div class="mcard"><div class="mk">磁盘缓存</div><div class="mv">{{ mon.health?.disk_cache ?? '-' }}</div></div>
+            <div class="mcard"><div class="mk">JVM 堆</div><div class="mv">{{ fmtSize(mon.jvm?.heapUsed) }} / {{ fmtSize(mon.jvm?.heapMax) }}</div></div>
+            <div class="mcard"><div class="mk">运行时长</div><div class="mv">{{ uptimeText }}</div></div>
+          </div>
+          <div class="card moncard">
+            <div class="mrow"><span>缓存策略</span><b>{{ mon.health?.cache_policy || '-' }}</b></div>
+            <div class="mrow"><span>上传成功 / 失败</span><b>{{ mon.health?.upload?.ok ?? 0 }} / {{ mon.health?.upload?.fail ?? 0 }}</b></div>
+            <div class="mrow"><span>上传字节</span><b>{{ fmtSize(mon.health?.upload?.bytes) }}</b></div>
+            <div class="mrow"><span>group</span><b>{{ mon.health?.group_id || '-' }}</b></div>
+            <div class="mrow"><span>最后错误</span><b class="err-txt">{{ mon.health?.upload?.last_error || '无' }}</b></div>
+          </div>
+          <div class="pager"><button class="btn primary" @click="loadMonitor"><RefreshCw :size="14" :stroke-width="2.4" /><span>刷新</span></button></div>
+        </template>
+      </main>
+
+      <div v-if="toast" class="toast">{{ toast }}</div>
+
+      <!-- 新建用户弹窗 -->
+      <div v-if="createOpen" class="modal" @click.self="createOpen = false">
+        <div class="mbox card">
+          <div class="mhead"><UserPlus :size="18" :stroke-width="2.4" /><span>新建用户</span></div>
+          <div class="mbody">
+            <label>用户名 *</label>
+            <input class="inp" v-model.trim="nf.username" placeholder="3~32 位，字母数字 _ . -" />
+            <label>密码 *</label>
+            <input class="inp" type="password" v-model="nf.password" placeholder="至少 6 位" />
+            <label>昵称</label>
+            <input class="inp" v-model.trim="nf.displayName" placeholder="可选" />
+            <label>角色</label>
+            <select class="inp" v-model="nf.role"><option value="USER">普通用户</option><option value="ADMIN">管理员</option></select>
+            <label>容量（GB）</label>
+            <input class="inp" type="number" min="0" step="0.1" v-model.number="nf.quotaGb" />
+          </div>
+          <div class="mfoot">
+            <button class="btn" @click="createOpen = false">取消</button>
+            <button class="btn primary" @click="doCreate" :disabled="!nf.username || !nf.password">创建</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>

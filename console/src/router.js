@@ -1,0 +1,28 @@
+import { createRouter, createWebHashHistory } from 'vue-router'
+import Login from './views/Login.vue'
+import Dashboard from './views/Dashboard.vue'
+import Admin from './views/Admin.vue'
+import Open from './views/Open.vue'
+import Share from './views/Share.vue'
+import { getToken } from './api'
+
+const routes = [
+  { path: '/', redirect: '/dashboard' },
+  { path: '/login', component: Login, meta: { guest: true } },
+  { path: '/dashboard', component: Dashboard },
+  { path: '/admin', component: Admin },
+  { path: '/open', component: Open },
+  { path: '/share', component: Share, meta: { public: true } }
+]
+
+const router = createRouter({ history: createWebHashHistory(), routes })
+
+router.beforeEach((to) => {
+  if (to.meta.public) return true
+  const has = !!getToken()
+  if (!to.meta.guest && !has) return '/login'
+  if (to.meta.guest && has) return '/dashboard'
+  return true
+})
+
+export default router

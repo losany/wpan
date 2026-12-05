@@ -1,0 +1,113 @@
+server:
+  port: 8080
+  tomcat:
+    max-swallow-size: -1
+    max-http-form-post-size: 30MB
+
+spring:
+  # 本地私密配置（数据库密码 / 站点 token 等）放在项目外的 application-local.yml
+  # 该文件已被 .gitignore 排除，仓库里不会出现任何真实密钥
+  config:
+    import:
+      - optional:file:./application-local.yml
+      - optional:file:../application-local.yml
+  application:
+    name: hutch
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 40MB
+  datasource:
+    type: com.alibaba.druid.pool.DruidDataSource
+    # ==== MySQL ====
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: ${DB_URL:jdbc:mysql://localhost:3306/wpsoss?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false&rewriteBatchedStatements=true}
+    username: ${DB_USER:wpsoss}
+    password: ${DB_PASSWORD:}
+    # ==== 想换回 H2 就注释上面 4 行，放开下面 5 行 ====
+    # driver-class-name: org.h2.Driver
+    # url: jdbc:h2:file:./data/hutch;MODE=MySQL;DATABASE_TO_LOWER=TRUE;AUTO_SERVER=TRUE
+    # username: sa
+    # password: 
+    druid:
+      initial-size: 5
+      min-idle: 5
+      max-active: 30
+      max-wait: 10000
+      time-between-eviction-runs-millis: 60000
+      min-evictable-idle-time-millis: 300000
+      validation-query: SELECT 1
+      test-while-idle: true
+      test-on-borrow: false
+      test-on-return: false
+      pool-prepared-statements: true
+      max-pool-prepared-statement-per-connection-size: 20
+      filters: stat
+      stat-view-servlet:
+        enabled: true
+        url-pattern: /druid/*
+        login-username: admin
+        login-password: ${DRUID_PASSWORD:admin}
+        reset-enable: false
+      web-stat-filter:
+        enabled: true
+        url-pattern: /*
+        exclusions: "*.js,*.gif,*.jpg,*.png,*.css,*.ico,/druid/*"
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: ""
+      database: 0
+      timeout: 3000ms
+      lettuce:
+        pool:
+          max-active: 16
+          max-idle: 8
+          min-idle: 2
+  web:
+    resources:
+      static-locations: classpath:/static/
+  jackson:
+    default-property-inclusion: non_null
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.wps.imgbed
+  configuration:
+    map-underscore-to-camel-case: true
+    default-fetch-size: 100
+    default-statement-timeout: 30
+
+wps:
+  profile: wps_profile.real.json
+  group-id: "${GROUP_ID:}"
+  root: 图床
+  view-token: ${VIEW_TOKEN:hutch}
+  max-upload-mb: 20
+  upload-concurrency: 4
+  mem-cache-size: 512
+  # 内存缓存总字节上限（MB）：按字节淘汰，避免大文件撑爆堆
+  mem-cache-max-mb: 256
+  mem-cache-ttl: 3600
+  # 不落盘：图片副本不写本地磁盘（只占带宽，不占存储）
+  disk-cache-enabled: false
+  redis-cache-enabled: false
+  disk-cache-dir: .viewcache
+  disk-cache-ttl: 3600
+  # 缩略图落盘缓存：重启后仍然有效，刷新秒开
+  thumb-cache-dir: .viewcache/thumb
+  thumb-cache-hours: 336
+  thumb-cache-max-mb: 512
+  timeout-seconds: 120
+  jwt-secret: "${JWT_SECRET:change-me-to-a-long-random-secret}"
+  jwt-ttl-hours: 168
+  admin-username: admin
+  admin-password: ${ADMIN_PASSWORD:admin123}
+  default-quota-mb: 512
+
+logging:
+  level:
+    root: WARN
+    com.wps.imgbed: INFO
+    com.wps.imgbed.mapper: WARN

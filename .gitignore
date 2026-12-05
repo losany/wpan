@@ -1,0 +1,37 @@
+# ---- 凭据 / 私有配置（绝对不要提交）----
+wps_profile.real.json
+wps_profile.json
+*.cookie
+*.har
+application-local.yml
+application-local.properties
+.env
+.env.*
+
+# ---- 运行时数据 ----
+data/
+.viewcache/
+*.mv.db
+*.trace.db
+*.log
+boot_*.out
+boot_*.err
+
+# ---- 构建产物 ----
+target/
+!target/.gitkeep
+console/node_modules/
+console/dist/
+*.jar
+
+# ---- IDE / 系统 ----
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# ---- 临时 ----
+*.tmp
+_*.png
+_*.txt
