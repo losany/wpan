@@ -46,15 +46,14 @@ public class ImageService {
     /** 等云端许可的最长秒数，超了直接 503，别把 Tomcat 线程吊死 */
     private static final int FETCH_WAIT_SECONDS = 15;
 
-    private final AtomicLong upOk = new AtomicLong();
-    private final AtomicLong upFail = new AtomicLong();
-    private final AtomicLong upBytes = new AtomicLong();
-    private volatile String lastError = "";
+    /** 上传统计（落库，重启不丢） */
+    private final StatService stat;
 
-    public ImageService(WpsClient wps, WpsProperties props, RedisCache redis) {
+    public ImageService(WpsClient wps, WpsProperties props, RedisCache redis, StatService stat) {
         this.wps = wps;
         this.props = props;
         this.redis = redis;
+        this.stat = stat;
         this.mem = Caffeine.<String, byte[]>newBuilder()
                 .maximumWeight((long) props.getMemCacheMaxMb() * 1024 * 1024)
                 .weigher((String k, byte[] v) -> v == null ? 0 : v.length)
@@ -87,8 +86,7 @@ public class ImageService {
                 try { wps.delete(old.id()); Thread.sleep(1500); } catch (Exception ignore) {}
             }
             FileItem it = wps.upload(pid, name, data);
-            upOk.incrementAndGet();
-            upBytes.addAndGet(data.length);
+            stat.recordOk(data.length);
 
             String key = ((dir == null ? "" : dir.trim()) + "/" + name).replaceAll("^/+", "");
             String link = permanentLink(it.id());
@@ -106,15 +104,13 @@ public class ImageService {
             return r;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            upFail.incrementAndGet();
+            stat.recordFail("上传被中断");
             throw new WpsException("上传被中断", 503);
         } catch (WpsException e) {
-            upFail.incrementAndGet();
-            lastError = e.getMessage();
+            stat.recordFail(e.getMessage());
             throw e;
         } catch (Exception e) {
-            upFail.incrementAndGet();
-            lastError = String.valueOf(e.getMessage());
+            stat.recordFail(String.valueOf(e.getMessage()));
             throw new WpsException("上传失败: " + e.getMessage(), 502);
         } finally {
             if (acquired) uploadSem.release();
@@ -628,12 +624,7 @@ public class ImageService {
         }
         m.put("cache_policy", (props.isDiskCacheEnabled() ? "disk " : "no-disk ") +
                 (props.isRedisCacheEnabled() ? "+redis " : "") + "+mem");
-        Map<String, Object> up = new LinkedHashMap<>();
-        up.put("ok", upOk.get());
-        up.put("fail", upFail.get());
-        up.put("bytes", upBytes.get());
-        up.put("last_error", lastError);
-        m.put("upload", up);
+        m.put("upload", stat.snapshot());
         m.put("group_id", wps.groupId());
         return m;
     }
