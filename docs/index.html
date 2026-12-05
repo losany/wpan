@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WPan · 把 WPS 云空间变成你的图床</title>
+<meta name="description" content="WPan 是一个自建图床：把图片存进你自己的 WPS 云空间，单 jar 部署，只要一个 MySQL，不用买 OSS、不用配 CDN。" />
+<meta property="og:title" content="WPan · 把 WPS 云空间变成你的图床" />
+<meta property="og:description" content="单 jar 部署 · 玻璃拟态界面 · 服务端缩略图 · 开放 API" />
+<meta property="og:image" content="./screenshot-light.png" />
+<link rel="icon" type="image/png" href="./logo-256.png" />
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --fg: #1a1f2b;
+    --dim: #6b7383;
+    --card: #ffffff;
+    --rim: #e8ebf0;
+    --accent: #4f6df5;
+    --accent-soft: #eef1ff;
+    --code-bg: #1a1f2b;
+    --code-fg: #e6e9ef;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1218;
+      --fg: #e8ecf3;
+      --dim: #8b93a3;
+      --card: #161b23;
+      --rim: #232a35;
+      --accent: #7d94ff;
+      --accent-soft: #1a2130;
+      --code-bg: #0b0e13;
+      --code-fg: #d6dae3;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font: 15px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+          "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 22px; }
+
+  header { text-align: center; padding: 64px 0 40px; }
+  .logo { width: 88px; height: 88px; object-fit: contain; }
+  h1 { font-size: 32px; letter-spacing: 1px; margin: 14px 0 8px; }
+  .tagline { font-size: 17px; color: var(--dim); }
+  .sub { font-size: 13.5px; color: var(--dim); margin-top: 6px; }
+
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 22px 0 26px; }
+  .badge {
+    font-size: 12px; padding: 5px 11px; border-radius: 999px;
+    background: var(--card); border: 1px solid var(--rim); color: var(--dim);
+  }
+
+  .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 11px 22px; border-radius: 11px; font-size: 14px; font-weight: 600;
+    text-decoration: none; transition: transform .12s ease, opacity .12s ease;
+  }
+  .btn:hover { transform: translateY(-1px); opacity: .9; }
+  .btn-primary { background: var(--fg); color: var(--bg); }
+  .btn-ghost { background: var(--card); color: var(--fg); border: 1px solid var(--rim); }
+
+  section { padding: 44px 0; }
+  h2 { font-size: 21px; margin-bottom: 6px; }
+  .lead { color: var(--dim); font-size: 14px; margin-bottom: 22px; }
+
+  .shot {
+    border-radius: 16px; overflow: hidden;
+    border: 1px solid var(--rim); background: var(--card);
+    box-shadow: 0 16px 44px rgba(15, 23, 42, .10);
+  }
+  .shot img { display: block; width: 100%; height: auto; }
+  .shot-note { text-align: center; font-size: 12.5px; color: var(--dim); margin-top: 12px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 14px; }
+  .feat {
+    background: var(--card); border: 1px solid var(--rim);
+    border-radius: 14px; padding: 18px 18px 16px;
+  }
+  .feat h3 { font-size: 14.5px; margin-bottom: 6px; }
+  .feat p { font-size: 13px; color: var(--dim); line-height: 1.65; }
+
+  pre {
+    background: var(--code-bg); color: var(--code-fg);
+    border-radius: 13px; padding: 18px 20px; overflow-x: auto;
+    font: 13px/1.75 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  pre .c { color: #6b7a90; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--rim); }
+  th { color: var(--dim); font-weight: 600; font-size: 12.5px; }
+  tr:last-child td { border-bottom: none; }
+  .tbl { background: var(--card); border: 1px solid var(--rim); border-radius: 14px; overflow: hidden; }
+
+  footer {
+    text-align: center; padding: 46px 0 60px;
+    color: var(--dim); font-size: 12.5px;
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<header class="wrap">
+  <img class="logo" src="./logo-256.png" alt="WPan" />
+  <h1>WPan</h1>
+  <p class="tagline">把 WPS 云空间变成你自己的图床</p>
+  <p class="sub">单 jar 部署 · 只要一个 MySQL · 不用买 OSS、不用配 CDN</p>
+
+  <div class="badges">
+    <span class="badge">Java 21</span>
+    <span class="badge">Spring Boot 3.3</span>
+    <span class="badge">Vue 3</span>
+    <span class="badge">MySQL 8</span>
+    <span class="badge">Docker</span>
+    <span class="badge">PolyForm Noncommercial</span>
+  </div>
+
+  <div class="cta">
+    <a class="btn btn-primary" href="https://github.com/losany/wpan">查看源码</a>
+    <a class="btn btn-ghost" href="https://github.com/losany/wpan#3-分钟跑起来">3 分钟部署</a>
+  </div>
+</header>
+
+<section class="wrap">
+  <div class="shot">
+    <img src="./demo.gif" alt="WPan 操作演示：浏览文件夹、多选、右键菜单" />
+  </div>
+  <p class="shot-note">浏览文件夹 → 多选文件 → 右键菜单，实时录制</p>
+</section>
+
+<section class="wrap">
+  <h2>它解决什么问题</h2>
+  <p class="lead">WPS 会员送的几十上百 GB 云空间，平时只拿来放文档，基本闲置。</p>
+  <div class="tbl">
+    <table>
+      <tr><th>方案</th><th>成本</th><th>难在哪</th></tr>
+      <tr><td>阿里云 OSS / 腾讯 COS</td><td>按月付费</td><td>还要配 CDN、写上传逻辑</td></tr>
+      <tr><td>Lsky Pro / Chevereto</td><td>免费</td><td>要求 S3 或本地磁盘，挂不上网盘</td></tr>
+      <tr><td><b>WPan</b></td><td><b>用已有会员</b></td><td><b>文件就在你自己的 WPS 账号里</b></td></tr>
+    </table>
+  </div>
+</section>
+
+<section class="wrap">
+  <h2>能做什么</h2>
+  <p class="lead">日常使用和技术特性分开列，各看各的。</p>
+  <div class="grid">
+    <div class="feat">
+      <h3>拖拽上传 · 三种链接</h3>
+      <p>拖进去就传，每张图给你直链、Markdown、HTML 三种格式，点一下复制。</p>
+    </div>
+    <div class="feat">
+      <h3>缩略图不卡</h3>
+      <p>服务端按需缩放，同一张图按 160/480/560/1200 分宽度缓存，几千张图也顺。</p>
+    </div>
+    <div class="feat">
+      <h3>批量操作</h3>
+      <p>移动、删除一次请求处理 N 个文件，50 个约 0.5 秒。</p>
+    </div>
+    <div class="feat">
+      <h3>玻璃拟态界面</h3>
+      <p>深浅双主题，跟随系统切换；低端机可以一键关掉毛玻璃。</p>
+    </div>
+    <div class="feat">
+      <h3>多用户与配额</h3>
+      <p>JWT 登录、角色区分、每人配额、审计日志，够小团队用。</p>
+    </div>
+    <div class="feat">
+      <h3>开放 API</h3>
+      <p>API Key 鉴权的 REST，上传、列目录、删除、取直链都有。</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap">
+  <h2>三分钟跑起来</h2>
+  <p class="lead">需要 Docker 和 Docker Compose v2。</p>
+<pre><span class="c"># 1. 拿代码</span>
+git clone https://github.com/losany/wpan.git &amp;&amp; cd wpan
+
+<span class="c"># 2. 生成配置（改一下 JWT_SECRET 和 ADMIN_PASSWORD）</span>
+cp .env.example .env
+
+<span class="c"># 3. 启动</span>
+docker compose up -d --build
+
+<span class="c"># 打开 http://localhost:8080</span></pre>
+</section>
+
+<section class="wrap">
+  <h2>截图</h2>
+  <p class="lead">同一份数据，两套主题。</p>
+  <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));">
+    <div class="shot"><img src="./screenshot-light.png" alt="浅色主题" /></div>
+    <div class="shot"><img src="./screenshot-dark.png" alt="深色主题" /></div>
+  </div>
+</section>
+
+<footer>
+  <p>
+    <a href="https://github.com/losany/wpan">GitHub</a> ·
+    <a href="https://github.com/losany/wpan#部署详解">部署文档</a> ·
+    <a href="https://github.com/losany/wpan/blob/main/LICENSE">License</a>
+  </p>
+  <p style="margin-top: 10px">Made by <a href="https://github.com/losany">losany</a> · Spring Boot &amp; Vue</p>
+</footer>
+
+</body>
+</html>

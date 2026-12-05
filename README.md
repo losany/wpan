@@ -17,7 +17,7 @@
 [![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)](docker-compose.yml)
 [![License](https://img.shields.io/badge/License-Noncommercial-orange)](LICENSE)
 
-[3 分钟跑起来](#3-分钟跑起来) · [部署](#部署详解) · [配置](#配置) · [开放 API](#开放-api) · [常见问题](#常见问题)
+[在线预览](https://losany.github.io/wpan/) · [3 分钟跑起来](#3-分钟跑起来) · [部署](#部署详解) · [配置](#配置) · [开放 API](#开放-api) · [常见问题](#常见问题)
 
 <br/>
 
@@ -27,6 +27,18 @@
 </p>
 
 <p align="center"><sub>浅色 / 深色两套主题 · 示例照片来自 <a href="https://picsum.photos">Lorem Picsum</a></sub></p>
+
+<br/>
+
+<p align="center">
+  <img src="docs/demo.gif" width="84%" alt="WPan 操作演示" />
+</p>
+
+<p align="center"><sub>浏览文件夹 → 多选文件 → 右键菜单（实时录制）</sub></p>
+
+<p align="center">
+  <a href="https://losany.github.io/wpan/"><b>→ 打开在线介绍页</b></a>
+</p>
 
 </div>
 
