@@ -40,3 +40,7 @@ _*.txt
 *.err
 boot.*
 
+
+# 保留示例
+!.env.example
+
