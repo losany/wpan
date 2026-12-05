@@ -17,7 +17,7 @@ WPS 云空间当存储 · 单 jar 部署 · 深浅双主题
 [![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)](docker-compose.yml)
 [![License](https://img.shields.io/badge/License-Noncommercial-orange)](LICENSE)
 
-[Docker 部署](#docker-部署) · [本地运行](#本地运行) · [配置](#配置) · [开放平台](#开放平台) · [常见问题](#常见问题)
+[快速开始](#docker-部署) · [首次初始化](#首次初始化) · [配置](#配置) · [开放平台](#开放平台) · [常见问题](#常见问题)
 
 <br/>
 
@@ -41,6 +41,43 @@ WPan 把两头接起来：**底层用网盘当存储**，**上层给你一个像
 - 不想为图床单独买 OSS 的人
 - 手上的网盘空间闲着，想拿来做图床 / 附件仓库
 - 需要给团队一个能上传、能分享、能按目录整理的地方，但不想运维一套分布式存储
+
+
+## 特性
+
+| 能力 | 说明 |
+|:--|:--|
+| 玻璃界面 | 文件夹是拟态玻璃卡片，悬停展开纸片预览；深浅双主题 + 四套调色板 |
+| 批量操作 | 多选、全选、拖拽移动、右键菜单，50 个文件一次请求约 0.5 秒 |
+| 缩略图 | 服务端 `?w=` 缩放，内存 + 磁盘两级缓存，重启不丢，超限自动 LRU |
+| 大图查看 | 渐进加载、缩放、旋转、键盘切换、原图直链 |
+| 分享页 | 独立 `/share` 路由，可选带 token，访客无需账号 |
+| 开放接口 | `/api/open/*`，用 API Key 调用，脚本和第三方可直接接入 |
+| 性能模式 | 一键关闭所有 backdrop-filter，低端机 / 远程桌面也不掉帧 |
+| 管理后台 | 用户、审计、设置、公告、监控、凭据探活与热加载 |
+
+
+## 基于 WPS 云盘
+
+底层调的是 **WPS 云盘（金山文档）** 的开放接口——文件真实存在你自己的云盘里，WPan 只是一层界面。
+
+| WPS 能力 | WPan 怎么用 |
+|:--|:--|
+| 分片上传 / 秒传 | 大文件走 multipart，内容已存在时直接复用 |
+| 目录树 | 文件夹就是云盘目录，手机 / 电脑的 WPS 里能看到同一批文件 |
+| 批量任务 `batch/task/move` | 一次请求移动几十个文件，50 个约 0.5 秒 |
+| 直链与缩略 | `/view?w=` 服务端代理，不把 cookie 暴露给浏览器 |
+| 空间配额 | 右上角实时显示云盘剩余空间 |
+| 登录态 | `KeepAlive` 定时探活，cookie 失效会在页面顶部提示 |
+
+好处很直接：**不用买 OSS、不用配 CDN、不用管备份**——空间是你自己的，数据也在你自己账号下。
+
+<p align="center">
+  <img src="docs/poster-900.jpg" width="470" alt="WPan 品牌形象" />
+</p>
+
+<p align="center"><sub>WPan 的品牌形象 · 一键上传，轻松管理</sub></p>
+
 
 ## 架构
 
@@ -106,39 +143,6 @@ flowchart TB
 - **KeepAlive 独立**：云盘 cookie 会过期，定时探活比等用户点开报错更早发现问题
 - **统计落库**：上传统计写 `app_stat` 表，重启不清零（早期版本只在内存里，重启即归零）
 
-## 基于 WPS 云盘
-
-底层调的是 **WPS 云盘（金山文档）** 的开放接口——文件真实存在你自己的云盘里，WPan 只是一层界面。
-
-| WPS 能力 | WPan 怎么用 |
-|:--|:--|
-| 分片上传 / 秒传 | 大文件走 multipart，内容已存在时直接复用 |
-| 目录树 | 文件夹就是云盘目录，手机 / 电脑的 WPS 里能看到同一批文件 |
-| 批量任务 `batch/task/move` | 一次请求移动几十个文件，50 个约 0.5 秒 |
-| 直链与缩略 | `/view?w=` 服务端代理，不把 cookie 暴露给浏览器 |
-| 空间配额 | 右上角实时显示云盘剩余空间 |
-| 登录态 | `KeepAlive` 定时探活，cookie 失效会在页面顶部提示 |
-
-好处很直接：**不用买 OSS、不用配 CDN、不用管备份**——空间是你自己的，数据也在你自己账号下。
-
-<p align="center">
-  <img src="docs/poster-900.jpg" width="470" alt="WPan 品牌形象" />
-</p>
-
-<p align="center"><sub>WPan 的品牌形象 · 一键上传，轻松管理</sub></p>
-
-## 特性
-
-| 能力 | 说明 |
-|:--|:--|
-| 玻璃界面 | 文件夹是拟态玻璃卡片，悬停展开纸片预览；深浅双主题 + 四套调色板 |
-| 批量操作 | 多选、全选、拖拽移动、右键菜单，50 个文件一次请求约 0.5 秒 |
-| 缩略图 | 服务端 `?w=` 缩放，内存 + 磁盘两级缓存，重启不丢，超限自动 LRU |
-| 大图查看 | 渐进加载、缩放、旋转、键盘切换、原图直链 |
-| 分享页 | 独立 `/share` 路由，可选带 token，访客无需账号 |
-| 开放接口 | `/api/open/*`，用 API Key 调用，脚本和第三方可直接接入 |
-| 性能模式 | 一键关闭所有 backdrop-filter，低端机 / 远程桌面也不掉帧 |
-| 管理后台 | 用户、审计、设置、公告、监控、凭据探活与热加载 |
 
 ## Docker 部署
 
@@ -283,6 +287,7 @@ location /view/ {
 
 **健康检查一直 unhealthy** —— `/api/health` 依赖 WPS 凭据。凭据没挂上时接口仍会返回 200，但 `wpsAuth` 是 `fail`，页面右上角会提示「云端离线」。
 
+
 ## 首次初始化
 
 部署好、服务能起来之后，打开 `http://localhost:8080`：
@@ -305,6 +310,7 @@ location /view/ {
 
 向导只能用一次：`/api/setup/init` 在检测到已有账号后一律返回 `409`。
 
+
 ## 本地运行
 
 需要 **JDK 21+ · Maven 3.9+ · Node 18+ · MySQL 8**（库名 `wpsoss`）。
@@ -323,6 +329,7 @@ java -jar target/wpan.jar
 默认账号 `admin / admin123`，**登录后第一件事就是改密码**。
 
 > Windows 可直接双击 `start.bat`：检查配置 → 按需构建 → 自动开浏览器。
+
 
 ## 配置
 
@@ -354,16 +361,6 @@ wps:
 
 网盘凭据放 `wps_profile.real.json`（格式见 `wps_profile.example.json`），里面是 cookie，已在 `.gitignore` 排除。
 
-## 接口速览
-
-| 方法 | 路径 | 说明 |
-|:--|:--|:--|
-| `GET` | `/view/{path}?w=560` | 图片代理 + 缩略图 |
-| `GET` | `/api/health` | 健康检查（容器 probe 用） |
-| `GET` | `/api/files?path=` | 列目录 |
-| `POST` | `/api/files/move` | 批量移动（一次多个文件） |
-| `GET` | `/api/share/info?p=&t=` | 分享页元信息 |
-| `POST` | `/api/open/upload` | S3 风格上传 |
 
 ## 开放平台
 
@@ -551,17 +548,58 @@ done
 | `413` | 超出配额 |
 | `502` | 云端调用失败（凭据失效或网络问题） |
 
+
 ## 开发
 
+### 环境
+
+| 项 | 版本 |
+|:--|:--|
+| JDK | 21 |
+| Maven | 3.9+ |
+| Node | 18+ |
+| MySQL | 8（单人使用可切 H2） |
+
+### 两个终端
+
 ```bash
-# 后端热启动
+# 终端 1：后端，监听 8080
 mvn spring-boot:run
 
-# 前端（Vite 代理到 8080）
+# 终端 2：前端，监听 5173，/api 和 /view 自动代理到 8080
 cd console && npm run dev
 ```
 
-前端构建产物输出到 `src/main/resources/static`，打包时会被一起塞进 jar。
+开发时用 `http://localhost:5173`，前端改完保存即热更新，不用反复打包。
+
+### 改完怎么发布
+
+```bash
+cd console && npm run build      # 产物输出到 src/main/resources/static
+cd .. && mvn -DskipTests package # 前端产物一起打进 jar
+java -jar target/wpan.jar
+```
+
+### 代码地图
+
+| 文件 | 职责 |
+|:--|:--|
+| `FileController` | 文件列表、上传、删除、移动、分享链接 |
+| `ImageService` | 两级缓存、缩略图生成、上传下载、批量搬运 |
+| `WpsClient` | 云盘 API 调用（接口模板来自 profile） |
+| `AuthService` | 登录、注册、改密码、建管理员 |
+| `SetupController` | 首次初始化向导 |
+| `OpenApiController` | API Key 管理与 `/api/open/*` |
+| `StatService` | 上传统计（落 `app_stat` 表） |
+| `console/src/views/Dashboard.vue` | 主界面：列表、多选、拖拽、右键菜单 |
+| `console/src/views/Setup.vue` | 初始化向导界面 |
+
+### 调试技巧
+
+- `GET /api/health` 一次看全：缓存命中数、凭据状态、上传计数、分组 ID
+- 缩略图响应带 `X-Cache: HIT / DISK / MISS`，能看出走的是内存还是磁盘
+- 前端外观存在 `localStorage`：`wpan_theme` / `wpan_palette` / `wpan_perf`
+- 后端日志级别在 `application.yml` 的 `logging.level` 调整，mapper 默认是 WARN
 
 ## 常见问题
 
@@ -595,6 +633,7 @@ java -jar wpan.jar --wps.admin-reset-password=你的新密码
 启动日志出现「已按 wps.admin-reset-password 重置管理员密码」即可登录，之后**去掉这个参数再启动**，否则每次启动都会重置。
 </details>
 
+
 ## 项目结构
 
 <details>
@@ -618,9 +657,11 @@ docker-compose.yml     app + MySQL
 
 </details>
 
+
 ## 贡献
 
 Issue 和 PR 都欢迎。改前端请先 `npm run build`，改后端请保证 `mvn package` 通过——CI 会同时跑这两步。
+
 
 ## 作者
 
@@ -641,6 +682,7 @@ Issue 和 PR 都欢迎。改前端请先 `npm run build`，改后端请保证 `m
     </td>
   </tr>
 </table>
+
 
 ## License
 
@@ -666,3 +708,4 @@ Issue 和 PR 都欢迎。改前端请先 `npm run build`，改后端请保证 `m
 <sub>Made by <a href="https://github.com/losany">losany</a> · Spring Boot &amp; Vue · 用玻璃做的文件柜</sub>
 
 </div>
+
