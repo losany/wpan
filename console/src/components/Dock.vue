@@ -86,12 +86,18 @@
 
       <span class="cb-dock-sep"></span>
 
+      <button class="cb-dock-btn" type="button" aria-label="关于" @click="aboutOpen = true">
+        <Info :size="18" :stroke-width="2.2" />
+        <span class="cb-tipr">关于</span>
+      </button>
+
       <button class="cb-dock-btn" type="button" aria-label="退出登录" @click="logout">
         <LogOut :size="18" :stroke-width="2.2" />
         <span class="cb-tipr">退出登录</span>
       </button>
     </nav>
   </div>
+  <AboutDialog v-model:open="aboutOpen" />
 
   <nav class="mobiledock cb-dock" aria-label="主导航">
     <button v-for="it in mobileItems" :key="it.key" class="cb-dock-btn" type="button" :class="{ on: active === it.key }" @click="go(it.to)">
@@ -108,11 +114,12 @@
 </template>
 
 <script setup>
+import AboutDialog from './AboutDialog.vue'
 import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   Folder, Clock, Users, Bell, Code2, ScrollText, Settings, Activity,
-  Sun, Moon, Palette, LogOut, Check, Zap
+  Sun, Moon, Palette, LogOut, Check, Zap, Info
 } from 'lucide-vue-next'
 import { getUser, clearAuth, api } from '../api'
 import { ui, PALETTES, toggleTheme, setPalette, togglePerf } from '../theme'
@@ -149,6 +156,8 @@ function go(p) {
   if (router.currentRoute.value.fullPath !== p) router.push(p)
 }
 function pick(id) { setPalette(id); palOpen.value = false }
+const aboutOpen = ref(false)
+
 function logout() { clearAuth(); router.push('/login') }
 
 function onDocClick(e) {

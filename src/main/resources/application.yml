@@ -1,3 +1,16 @@
+
+# ---------------------------------------------------------------
+# 项目元信息：前端「关于」面板和 /api/about 都读这里
+# 二开时改这几行，协议要求保留原作者署名
+# ---------------------------------------------------------------
+wpan:
+  name: ${APP_NAME:WPan}
+  version: 1.0.0
+  description: 把 WPS 云空间变成你自己的图床
+  author: ${APP_AUTHOR:losany}
+  author-url: ${APP_AUTHOR_URL:https://github.com/losany}
+  repo: ${APP_REPO:https://github.com/losany/wpan}
+
 server:
   port: 8080
   tomcat:

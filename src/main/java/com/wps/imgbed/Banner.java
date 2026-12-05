@@ -20,6 +20,7 @@ public class Banner {
         row("      W P A N");
         row("      ---------");
         row("      Self-hosted object storage  /  v1.0");
+        row("      github.com/losany/wpan");
         System.out.println("  |" + " ".repeat(WIDTH) + "|");
         System.out.println("  " + edge);
         System.out.println();

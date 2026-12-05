@@ -1,5 +1,14 @@
 {
-  "name": "wps-imgbed-console",
+  "name": "wpan-console",
+  "description": "WPan 前端 —— 玻璃拟态图床界面（Vue 3 + Vite）",
+  "author": "losany <https://github.com/losany>",
+  "license": "SEE LICENSE IN ../LICENSE",
+  "homepage": "https://github.com/losany/wpan",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/losany/wpan.git",
+    "directory": "console"
+  },
   "private": true,
   "version": "1.0.0",
   "type": "module",

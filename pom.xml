@@ -15,6 +15,15 @@
   <artifactId>wpan</artifactId>
   <version>1.0.0</version>
   <name>wpan</name>
+  <description>WPan - self-hosted image host on WPS Cloud, one jar + MySQL only</description>
+  <url>https://github.com/losany/wpan</url>
+
+  <scm>
+    <url>https://github.com/losany/wpan</url>
+    <connection>scm:git:git://github.com/losany/wpan.git</connection>
+    <developerConnection>scm:git:ssh://github.com/losany/wpan.git</developerConnection>
+  </scm>
+
   <licenses>
     <license>
       <name>PolyForm Noncommercial License 1.0.0</name>

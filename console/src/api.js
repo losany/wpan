@@ -34,6 +34,8 @@ async function req(method, path, body, isForm) {
 }
 
 export const api = {
+  about: () => req('GET', '/api/about'),
+
   setupStatus: () => req('GET', '/api/setup/status'),
   setupInit: (body) => req('POST', '/api/setup/init', body),
 
