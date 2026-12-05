@@ -26,15 +26,15 @@
   <img src="docs/screenshot-dark.png" width="49%" alt="深色主题" />
 </p>
 
-<p align="center"><sub>浅色 / 深色两套主题 · 示例照片来自 <a href="https://picsum.photos">Lorem Picsum</a></sub></p>
+<p align="center"><sub>浅色 / 深色两套主题，同一份数据 · 示例照片来自 <a href="https://picsum.photos">Lorem Picsum</a></sub></p>
 
 <br/>
 
 <p align="center">
-  <img src="docs/demo.gif" width="84%" alt="WPan 操作演示" />
+  <img src="docs/demo.gif" width="82%" alt="WPan 操作演示：进入文件夹、多选、右键菜单、查看大图" />
 </p>
 
-<p align="center"><sub>浏览文件夹 → 多选文件 → 右键菜单（实时录制）</sub></p>
+<p align="center"><sub>进入文件夹 → 多选两张 → 右键菜单 → 取消选择 → 打开大图（实时录制，未剪辑）</sub></p>
 
 <p align="center">
   <a href="https://losany.github.io/wpan/"><b>→ 打开在线介绍页</b></a>
