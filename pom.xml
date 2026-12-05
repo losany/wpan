@@ -17,8 +17,8 @@
   <name>wpan</name>
   <licenses>
     <license>
-      <name>GNU Affero General Public License v3.0</name>
-      <url>https://www.gnu.org/licenses/agpl-3.0.html</url>
+      <name>PolyForm Noncommercial License 1.0.0</name>
+      <url>https://polyformproject.org/licenses/noncommercial/1.0.0/</url>
       <distribution>repo</distribution>
     </license>
   </licenses>
