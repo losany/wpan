@@ -134,6 +134,30 @@ public class AuthService {
         return tokenPayload(u);
     }
 
+    /** 初始化向导用：创建第一个管理员（仅当系统还没有用户时由 SetupController 调用） */
+    @Transactional
+    public Map<String, Object> createAdmin(String username, String password, String displayName) {
+        if (username == null || !username.matches("[A-Za-z0-9_.-]{3,32}")) {
+            throw new WpsException("用户名需 3~32 位，只能用字母数字和 _ . -", 400);
+        }
+        if (password == null || password.length() < 6) {
+            throw new WpsException("密码至少 6 位", 400);
+        }
+        if (users.countByUsername(username) > 0) {
+            throw new WpsException("用户名已被占用", 409);
+        }
+        User u = new User();
+        u.setUsername(username);
+        u.setPasswordHash(enc.encode(password));
+        u.setDisplayName(displayName == null || displayName.isBlank() ? username : displayName);
+        u.setRole("ADMIN");
+        u.setQuotaBytes(10L * 1024 * 1024 * 1024);
+        u.setRootDir("users/" + username);
+        u.setMemberLevel("FREE");
+        users.insert(u);
+        return tokenPayload(u);
+    }
+
     public Map<String, Object> login(String username, String password) {
         User u = users.findByUsername(username);
         if (u == null) throw new WpsException("用户名或密码错误", 401);

@@ -1,0 +1,159 @@
+{
+  "_comment": "WPS 接口模板，不含任何密钥；运行时由 setup 向导把 cookie / csrf / group_id 合并进来",
+  "base": "https://drive.kdocs.cn",
+  "group_id": "",
+  "csrf": "",
+  "auth": {
+    "cookie": "",
+    "headers": {
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+      "Referer": "https://www.kdocs.cn/",
+      "Origin": "https://www.kdocs.cn",
+      "Accept": "application/json, text/plain, */*"
+    }
+  },
+  "ops": {
+    "list_groups": {
+      "method": "GET",
+      "url": "https://drive.kdocs.cn/api/v3/groups",
+      "verified": true,
+      "resp": "{\"groups\":[{id,name,corpid,user_role,...}],\"has_next\":bool}"
+    },
+    "list": {
+      "method": "GET",
+      "url": "https://drive.kdocs.cn/api/v5/groups/{group_id}/files?parentid={parent_id}&linkgroup=true&include=acl&offset=0&count=50",
+      "verified": true,
+      "_note": "必须 v5 + parentid(无下划线)。实测 v3 的 parent_id 与 v5 的 parent_id 都会被服务端忽略并返回根目录",
+      "resp": "{\"files\":[{id,fname,fsize,ftype,parentid,...}]}"
+    },
+    "stat": {
+      "method": "GET",
+      "url": "https://drive.kdocs.cn/api/v3/groups/{group_id}/files/{file_id}",
+      "verified": true,
+      "_note": "按 file_id 查单个文件，v3 可用"
+    },
+    "download_url": {
+      "method": "GET",
+      "url": "https://drive.kdocs.cn/api/v3/groups/{group_id}/files/{file_id}/download",
+      "verified": true,
+      "resp": "{\"fileinfo\":{\"url\":\"<预签名CDN地址>\",\"sha1\",\"md5\",\"store\",...}}",
+      "note": "第二步：无 cookie GET fileinfo.url 才是文件内容"
+    },
+    "delete": {
+      "method": "DELETE",
+      "url": "https://drive.kdocs.cn/api/v3/groups/{group_id}/files/{file_id}",
+      "verified": true,
+      "note": "软删除,进回收站,保留 90 天"
+    },
+    "delete_batch": {
+      "method": "POST",
+      "url": "https://drive.kdocs.cn/api/v3/groups/{group_id}/files/batch/delete",
+      "verified": false,
+      "note": "路径来自前端 JS,未实测"
+    },
+    "mkdir": {
+      "method": "POST",
+      "url": "https://drive.kdocs.cn/api/v5/files/folder",
+      "verified": true,
+      "body": "{\"groupid\":<int>,\"parentid\":<int>,\"name\":\"<str>\",\"parsed\":true,\"owner\":true,\"csrfmiddlewaretoken\":\"<csrf>\"}",
+      "resp": "返回新目录对象,含 id",
+      "_note": "抓包实测：csrfmiddlewaretoken 是必需的"
+    },
+    "recycle_list": {
+      "method": "GET",
+      "url": "https://drive.kdocs.cn/api/v3/recycles?groupid={group_id}&offset=0&count=50",
+      "verified": true,
+      "note": "v5 版多一层 {recycles:[],expire:7776000}"
+    },
+    "recycle_recover": {
+      "method": "POST",
+      "url": "https://drive.kdocs.cn/api/v5/files/batch/task/file/recover",
+      "verified": true,
+      "body": "{\"groupids\":[<int>],\"fileids\":[<int>]}",
+      "note": "v3 的 /api/v3/recycles/batch/recover 返回 ok 但不真生效"
+    },
+    "upload_pre_check": {
+      "method": "GET",
+      "url": "https://drive.kdocs.cn/api/v5/files/upload/pre_check?file_name={name}&group_id={group_id}&parent_id={parent_id}",
+      "verified": true,
+      "resp": "{\"result\":\"ok\"}"
+    },
+    "upload": {
+      "method": "POST",
+      "url": "https://drive.kdocs.cn/api/v3/groups/{group_id}/files?parent_id={parent_id}",
+      "verified": false,
+      "note": "multipart 传 fname+file 只建出空 folder 条目,不是真上传;真上传待抓包确认"
+    },
+    "move": {
+      "method": "POST",
+      "url": "https://drive.kdocs.cn/api/v5/files/batch/task/move",
+      "verified": false,
+      "body": "{\"fileids\":[],\"groupid\":..,\"parentid\":..,\"dst_groupid\":..,\"dst_parentid\":..}"
+    },
+    "copy": {
+      "method": "POST",
+      "url": "https://drive.kdocs.cn/api/v5/files/batch/task/copy",
+      "verified": false,
+      "body": "{\"fileids\":[],\"groupid\":..,\"parentid\":..,\"dst_groupid\":..,\"dst_parentid\":..}"
+    },
+    "folder_v7": {
+      "_note": "建目录后返回的数字 id → v7 字符串 id 的映射只能靠 v7 列表接口取"
+    },
+    "meta_v7": {
+      "method": "GET",
+      "url": "https://api.kdocs.cn/v7/files/{v7_file_id}/meta?with_drive=true",
+      "verified": true,
+      "resp": "{\"code\":0,\"data\":{id,drive_id,name,size,parent_id,type,ctime,mtime,version,...}}"
+    },
+    "rapid_upload_strategy": {
+      "method": "GET",
+      "url": "https://api.kdocs.cn/v7/drives/{drive_id}/files/{v7_parent_id}/rapid_upload/strategy?size={size}",
+      "verified": true,
+      "resp": "{\"code\":0,\"data\":{\"proof_data_range\":[start,end],\"proof_token\":\"PT-V1:...\"}}"
+    },
+    "rapid_upload": {
+      "method": "POST",
+      "url": "https://api.kdocs.cn/v7/drives/{drive_id}/files/{v7_parent_id}/rapid_upload",
+      "verified": true,
+      "body": "{\"size\":N,\"hashes\":[{\"sum\":\"<sha256>\",\"type\":\"sha256\"}],\"proof\":{\"code\":\"<hex>\",\"token\":\"<proof_token>\"},\"name\":\"<fname>\",\"on_name_conflict\":\"overwrite\",\"on_parent_path_conflict\":\"overwrite\",\"parent_path\":[],\"csrfmiddlewaretoken\":\"<csrf>\"}",
+      "resp": "{\"code\":0,\"msg\":\"ok\",\"data\":{id,drive_id,name,size,parent_id,link_id,link_url,...}}",
+      "_note": "秒传：服务端已有相同 sha256 才能成功。新文件会失败并需要走普通上传(待抓包)"
+    },
+    "list_v5": {
+      "method": "GET",
+      "url": "https://drive.kdocs.cn/api/v5/groups/{group_id}/files?parentid={parent_id}&linkgroup=true&include=acl,pic_thumbnail&with_link=true&review_pic_thumbnail=true&with_sharefolder_type=true&offset=0&count=20&orderby=mtime&order=desc",
+      "verified": true,
+      "_note": "注意参数是 parentid(无下划线)，与 v3 的 parent_id 不同；响应带 acl"
+    },
+    "spaces": {
+      "method": "GET",
+      "url": "https://drive.kdocs.cn/api/v3/spaces",
+      "verified": true,
+      "resp": "{\"id\":<uid>,\"name\":\"...\",\"total\":<bytes>,\"used\":<bytes>,\"used_parts\":[...]}",
+      "_note": "个人空间容量；个人空间只有 1GB"
+    },
+    "usage": {
+      "method": "GET",
+      "url": "https://plussvr.kdocs.cn/spaces/v2/user/spaces/usage/companies/{corp_id}",
+      "verified": true,
+      "resp": "{\"quota\":-1,\"usage\":<bytes>}",
+      "_note": "企业总配额；quota=-1 表示不限"
+    },
+    "create_update": {
+      "method": "PUT",
+      "url": "https://drive.kdocs.cn/api/v5/files/upload/create_update",
+      "verified": true,
+      "body": "{\"groupid\":N,\"parentid\":N,\"parent_path\":[],\"size\":N,\"name\":\"<fname>\",\"req_by_internal\":false,\"client_stores\":\"ks3,ks3sh\",\"contenttype\":\"application/octet-stream\",\"startswithfilename\":\"<fname>\",\"successactionstatus\":201,\"group_id\":N,\"parent_id\":N,\"file_id\":0,\"with_rapid\":true,\"tried_store\":[],\"md5\":\"<md5>\",\"csrfmiddlewaretoken\":\"<csrf>\"}",
+      "resp": "{\"method\":\"PUT\",\"request\":{\"headers\":{\"Authorization\":\"KSS ...\",\"x-kss-date\":\"...\",\"x-kss-newfilename-in-body\":\"true\",\"x-kss-server-side-encryption\":\"AES256\",\"Content-Type\":\"application/octet-stream\"}},\"response\":{\"expect_code\":[200],\"args_etag\":\"header.ETag\",\"args_key\":\"header.newfilename\"},\"store\":\"ks3\",\"url\":\"<对象存储预授权URL>\"}",
+      "_note": "第1步：拿到对象存储的预授权 PUT 地址和整套 headers"
+    },
+    "file_create": {
+      "method": "POST",
+      "url": "https://drive.kdocs.cn/api/v5/files/file",
+      "verified": true,
+      "body": "{\"key\":\"<响应头 newfilename>\",\"groupid\":N,\"parentid\":N,\"parent_path\":[],\"name\":\"<fname>\",\"isUpNewVer\":false,\"etag\":\"\\\"<响应头 ETag==md5>\\\"\",\"store\":\"ks3\",\"size\":N,\"sha1\":\"<sha1>\",\"apiErrorInfo\":null,\"csrfmiddlewaretoken\":\"<csrf>\"}",
+      "resp": "{\"id\":<fileid>,\"fname\":...,\"fsize\":...,\"fsha\":...,\"ftype\":\"file\",...}",
+      "_note": "第3步：建档。key 必须取第2步响应头 newfilename"
+    }
+  }
+}

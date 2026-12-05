@@ -44,6 +44,9 @@ WPan 把两头接起来：**底层用网盘当存储**，**上层给你一个像
 
 ## 架构
 
+<details>
+<summary>展开分层架构图（点击）</summary>
+
 ```mermaid
 flowchart TB
     subgraph L1["① 客户端"]
@@ -81,6 +84,8 @@ flowchart TB
     DISK -.->|"未命中回源"| CLOUD
     KA -.->|"定时校验 cookie"| CLOUD
 ```
+
+</details>
 
 ### 一个请求怎么走
 
@@ -277,6 +282,28 @@ location /view/ {
 **app 一直重启** —— `docker compose logs app` 看报错。常见原因是 `DB_PASSWORD` 和 `MYSQL_ROOT_PASSWORD` 混淆了，或者 `db` 卷是旧的（换密码后旧库还在），此时 `docker compose down -v` 重建一次。
 
 **健康检查一直 unhealthy** —— `/api/health` 依赖 WPS 凭据。凭据没挂上时接口仍会返回 200，但 `wpsAuth` 是 `fail`，页面右上角会提示「云端离线」。
+
+## 首次初始化
+
+部署好、服务能起来之后，打开 `http://localhost:8080`：
+
+- **数据库里还没有任何账号** → 自动跳到 `/#/setup` 初始化向导
+- **已经有账号** → 正常登录页
+
+向导分三块：
+
+| 步骤 | 内容 |
+|:--|:--|
+| 1. 运行环境 | 自动检测数据库连通性、云盘凭据状态（只读） |
+| 2. WPS 云盘凭据 | 粘贴 cookie、csrf、空间 ID；可以跳过，之后在后台补 |
+| 3. 超级管理员 | 设置用户名和密码，完成后直接登录 |
+
+完成后会生成 `wps_profile.real.json`（内置 22 个接口模板 + 你填的凭据），并热加载，不用重启。
+
+> **数据库和 Redis 地址不在向导里配**。它们是 Spring 启动时建立连接的，能打开这个页面就说明库已经连通；
+> 要改地址请改 `application-local.yml` 或环境变量后重启。
+
+向导只能用一次：`/api/setup/init` 在检测到已有账号后一律返回 `409`。
 
 ## 本地运行
 

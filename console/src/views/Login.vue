@@ -195,6 +195,8 @@ async function submit() {
   }
 }
 
+onMounted(async () => { try { const s = await api.setupStatus(); if (s.needed) { router.replace('/setup'); return } } catch (e) {} })
+
 onMounted(() => {
   const last = localStorage.getItem(REMEMBER_KEY)
   if (last) { form.username = last; form.remember = true }

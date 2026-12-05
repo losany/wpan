@@ -4,10 +4,12 @@ import Dashboard from './views/Dashboard.vue'
 import Admin from './views/Admin.vue'
 import Open from './views/Open.vue'
 import Share from './views/Share.vue'
+import Setup from './views/Setup.vue'
 import { getToken } from './api'
 
 const routes = [
   { path: '/', redirect: '/dashboard' },
+  { path: '/setup', component: Setup, meta: { public: true } },
   { path: '/login', component: Login, meta: { guest: true } },
   { path: '/dashboard', component: Dashboard },
   { path: '/admin', component: Admin },
