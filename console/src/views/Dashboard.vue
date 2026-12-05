@@ -358,6 +358,20 @@
           </transition>
         </section>
       </main>
+
+      <footer class="sysfoot">
+        <div class="sfawards">
+          <span class="award"><Zap :size="13" :stroke-width="2.4" />单 jar 部署</span>
+          <span class="award"><Cloud :size="13" :stroke-width="2.4" />WPS 云盘存储</span>
+          <span class="award"><ShieldCheck :size="13" :stroke-width="2.4" />数据自己拿</span>
+          <span class="award"><Scale :size="13" :stroke-width="2.4" />非商业协议</span>
+        </div>
+        <p class="sfnote">
+          <img class="sfmark" src="/logo-mark.png" alt="" />
+          <span>WPan · 把 WPS 云空间变成你的图床</span>
+          <a href="https://github.com/losany/wpan" target="_blank" rel="noopener">GitHub</a>
+        </p>
+      </footer>
     </div>
 
     <input type="file" ref="fi" multiple hidden @change="onPick" />
@@ -583,7 +597,8 @@ import {
   RefreshCw, FolderPlus, Upload, UploadCloud, Trash2, Link2, X, Download, Pencil, Share2,
   File, FileText, FileSpreadsheet, FileArchive, FileAudio, FileVideo, FileCode, Presentation,
   FolderInput, Eye, FolderOpen, ShieldCheck,
-  LayoutGrid, List, Folder, Check
+  LayoutGrid, List, Folder, Check,
+  Zap, Cloud, Scale
 } from 'lucide-vue-next'
 
 const router = useRouter()
@@ -1679,5 +1694,73 @@ watch(dataKey, () => playCharts())
 @media (max-width: 640px) {
   .kpis { grid-template-columns: 1fr; }
   .donutwrap { grid-template-columns: 1fr; justify-items: center; }
+}
+
+/* ---------- 底部勋章 ---------- */
+.sysfoot {
+  margin: 24px 0 6px;
+  display: flex; flex-direction: column; align-items: center; gap: 13px;
+  padding: 20px 14px 26px;
+}
+.sfawards { display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; }
+.award {
+  position: relative;
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 7px 14px 7px 11px;
+  border-radius: 999px;
+  font-size: 12.5px; font-weight: 500;
+  color: var(--cb-dim, #64707f);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .97), rgba(243, 246, 251, .9));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .95),
+    inset 0 0 0 1px rgba(201, 210, 226, .55),
+    0 2px 6px rgba(15, 23, 42, .05);
+  transition: transform .16s ease, box-shadow .16s ease;
+}
+.award svg { color: #b9954e; flex: none; }
+.award::after {
+  content: ''; position: absolute; left: 14px; right: 14px; top: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .95), transparent);
+}
+.award:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .95),
+    inset 0 0 0 1px rgba(184, 155, 82, .55),
+    0 7px 16px rgba(15, 23, 42, .09);
+}
+.sfnote {
+  display: flex; align-items: center; gap: 7px; flex-wrap: wrap; justify-content: center;
+  margin: 0; font-size: 11.5px; color: var(--cb-faint, #98a0b0);
+}
+.sfmark { width: 15px; height: 15px; object-fit: contain; opacity: .85; }
+.sfnote a {
+  color: inherit; text-decoration: none;
+  border-bottom: 1px dotted currentColor; padding-bottom: 1px;
+}
+.sfnote a:hover { color: var(--cb-accent, #4f6df5); border-bottom-style: solid; }
+
+html[data-cb-theme="dark"] .award {
+  color: #b6bfd0;
+  background: linear-gradient(180deg, rgba(43, 49, 61, .93), rgba(29, 34, 44, .88));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .07),
+    inset 0 0 0 1px rgba(96, 108, 130, .42),
+    0 2px 6px rgba(0, 0, 0, .25);
+}
+html[data-cb-theme="dark"] .award svg { color: #d4b877; }
+html[data-cb-theme="dark"] .award::after {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .1), transparent);
+}
+html[data-cb-theme="dark"] .award:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .09),
+    inset 0 0 0 1px rgba(196, 168, 100, .5),
+    0 7px 16px rgba(0, 0, 0, .35);
+}
+
+@media (max-width: 640px) {
+  .award { font-size: 11.5px; padding: 6px 12px 6px 10px; }
+  .sysfoot { padding: 16px 8px 20px; }
 }
 </style>
