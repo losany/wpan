@@ -45,20 +45,61 @@ WPan 把两头接起来：**底层用网盘当存储**，**上层给你一个像
 ## 架构
 
 ```mermaid
-flowchart LR
-    B[浏览器] -->|/api 增删改查| A[WPan<br/>Spring Boot]
-    B -->|/view?w=560 缩略图| A
-    A --> M[(MySQL<br/>用户 / 审计 / 设置)]
-    A --> C1[内存缓存<br/>LRU]
-    A --> C2[磁盘缓存<br/>缩略图 512 MB]
-    A -.->|凭据探活| K[KeepAlive]
-    A -->|上传 / 下载 / 批量任务| S[网盘对象存储]
-    C1 --> A
-    C2 --> A
+flowchart TB
+    subgraph L1["① 客户端"]
+        direction LR
+        BR["浏览器<br/>桌面 / 手机"]
+        SC["脚本 / CI<br/>X-API-Key"]
+    end
 
-    style A fill:#1f2937,stroke:#60a5fa,color:#fff
-    style S fill:#111827,stroke:#9ca3af,color:#fff
+    NG["Nginx（可选）<br/>反向代理 · 大文件 · 静态缓存"]
+
+    subgraph L2["② 应用层 · WPan 单 jar"]
+        direction LR
+        WEB["Web 服务<br/>/api · /view<br/>/share · /open"]
+        SVC["业务层<br/>上传 · 移动<br/>缩略图 · 配额"]
+        MEM["内存缓存<br/>LRU 256 MB"]
+        DISK["磁盘缓存<br/>缩略图 512 MB"]
+    end
+
+    subgraph L3["③ 数据层"]
+        direction LR
+        DB[("MySQL<br/>用户 · 审计<br/>设置 · 统计")]
+        CLOUD["WPS 云空间<br/>文件真实存放处"]
+        KA["KeepAlive<br/>凭据探活"]
+    end
+
+    BR --> NG
+    SC -->|"API Key"| NG
+    NG --> WEB
+    WEB --> SVC
+    SVC --> MEM
+    SVC --> DISK
+    SVC --> DB
+    SVC -->|"上传 / 下载 / 批量搬运"| CLOUD
+    MEM -.->|"未命中回源"| CLOUD
+    DISK -.->|"未命中回源"| CLOUD
+    KA -.->|"定时校验 cookie"| CLOUD
 ```
+
+### 一个请求怎么走
+
+| 场景 | 链路 |
+|:--|:--|
+| 打开页面 | 请求 `/` → 返回打进 jar 的静态资源（Vue 打包产物） |
+| 列目录 | `GET /api/files?path=` → 查 MySQL 拿账号 → 用账号 cookie 调 WPS 云盘列目录 |
+| 看图片 | `GET /view/x.jpg?w=560` → 内存缓存 → 磁盘缩略图 → 都没有才回源云盘、缩放、回写两级缓存 |
+| 上传 | multipart 到 `/api/files/upload` → 转发云盘 → 累加配额与统计计数器 |
+| 批量移动 | 一次请求带 N 个文件名 → 云盘 `batch/task/move`；返回 ok 但文件没真动时，自动退回「下载 → 上传 → 删除」 |
+| 第三方调用 | `/api/open/*` + `X-API-Key`，绕过登录态，配额与审计照常记 |
+
+### 为什么这么分层
+
+- **单 jar**：前端构建产物直接进 `src/main/resources/static`，部署时只有 jar + MySQL，不需要单独跑 Node
+- **两级缓存**：内存抗热点（256 MB LRU），磁盘抗重启（512 MB，14 天）；原图**不进**磁盘缓存，避免 12 MB 的大图把盘吃满
+- **缓存只缓存缩略图**：同一张原图可能被要 160 / 480 / 560 / 1200 四种宽度，按宽度分开缓存，命中率高
+- **KeepAlive 独立**：云盘 cookie 会过期，定时探活比等用户点开报错更早发现问题
+- **统计落库**：上传统计写 `app_stat` 表，重启不清零（早期版本只在内存里，重启即归零）
 
 ## 基于 WPS 云盘
 
