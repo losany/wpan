@@ -5,6 +5,11 @@
       <span class="blob b2"></span>
       <span class="blob b3"></span>
       <span class="dots"></span>
+      <span class="spark s1"></span>
+      <span class="spark s2"></span>
+      <span class="spark s3"></span>
+      <span class="spark s4"></span>
+      <span class="spark s5"></span>
     </div>
 
     <main class="stage">
@@ -278,13 +283,61 @@ onMounted(() => {
 .blob {
   position: absolute; border-radius: 50%; filter: blur(72px); opacity: .55;
   will-change: transform;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
 }
-.b1 { width: 460px; height: 460px; background: #a5b4fc; top: -140px; left: -110px; animation: drift 22s ease-in-out infinite; }
-.b2 { width: 380px; height: 380px; background: #7dd3fc; bottom: -130px; right: 8%; animation: drift 26s ease-in-out infinite reverse; }
-.b3 { width: 320px; height: 320px; background: #f9a8d4; top: 42%; left: 34%; opacity: .3; animation: drift 30s ease-in-out infinite; }
-@keyframes drift {
+.b1 {
+  width: 460px; height: 460px; background: #a5b4fc; top: -140px; left: -110px;
+  animation: drift1 18s ease-in-out infinite;
+}
+.b2 {
+  width: 380px; height: 380px; background: #7dd3fc; bottom: -130px; right: 8%;
+  animation: drift2 23s ease-in-out infinite;
+}
+.b3 {
+  width: 320px; height: 320px; background: #f9a8d4; top: 42%; left: 34%; opacity: .3;
+  animation: drift3 27s ease-in-out infinite;
+}
+
+/* 三个球各走一条不规则的闭环，避免看起来像在机械平移 */
+@keyframes drift1 {
   0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(34px, -26px, 0) scale(1.08); }
+  28%      { transform: translate3d(64px, 46px, 0) scale(1.10); }
+  55%      { transform: translate3d(24px, 92px, 0) scale(0.96); }
+  78%      { transform: translate3d(-38px, 40px, 0) scale(1.05); }
+}
+@keyframes drift2 {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  30%      { transform: translate3d(-72px, -38px, 0) scale(1.08); }
+  62%      { transform: translate3d(-30px, -86px, 0) scale(0.94); }
+  84%      { transform: translate3d(44px, -30px, 0) scale(1.03); }
+}
+@keyframes drift3 {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  35%      { transform: translate3d(56px, -44px, 0) scale(1.14); }
+  68%      { transform: translate3d(-46px, -70px, 0) scale(0.92); }
+}
+
+/* 缓慢上浮的小光点：让画面"活"，但不会抢注意力 */
+.spark {
+  position: absolute; width: 5px; height: 5px; border-radius: 50%;
+  background: rgba(255, 255, 255, .95);
+  box-shadow: 0 0 12px 3px rgba(255, 255, 255, .55);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: sparkle 11s ease-in-out infinite;
+}
+.s1 { left: 18%; bottom: 26%; animation-delay: 0s; }
+.s2 { left: 34%; bottom: 14%; animation-delay: 2.4s; animation-duration: 13s; }
+.s3 { left: 62%; top: 22%; animation-delay: 4.8s; animation-duration: 15s; }
+.s4 { left: 78%; bottom: 30%; animation-delay: 1.2s; animation-duration: 12s; }
+.s5 { left: 48%; top: 58%; animation-delay: 6.5s; animation-duration: 16s; }
+@keyframes sparkle {
+  0%   { opacity: 0; transform: translate3d(0, 0, 0) scale(.5); }
+  25%  { opacity: .85; transform: translate3d(6px, -26px, 0) scale(1); }
+  55%  { opacity: .5; transform: translate3d(-8px, -62px, 0) scale(.85); }
+  80%  { opacity: .15; transform: translate3d(4px, -92px, 0) scale(.6); }
+  100% { opacity: 0; transform: translate3d(0, -110px, 0) scale(.4); }
 }
 
 /* 细网格点，给玻璃卡片一点"底" */
@@ -295,6 +348,11 @@ onMounted(() => {
   color: rgba(120, 140, 180, .22);
   mask-image: radial-gradient(ellipse 70% 60% at 30% 40%, #000 30%, transparent 75%);
   -webkit-mask-image: radial-gradient(ellipse 70% 60% at 30% 40%, #000 30%, transparent 75%);
+  animation: dotsBreath 14s ease-in-out infinite;
+}
+@keyframes dotsBreath {
+  0%, 100% { opacity: .85; }
+  50%      { opacity: .45; }
 }
 
 .stage {
@@ -565,5 +623,11 @@ html[data-cb-theme="dark"] .lfoot a { color: #8b93a3; }
 html[data-cb-theme="dark"] .vbadge {
   color: #7d94ff; background: rgba(125, 148, 255, .14);
   box-shadow: inset 0 0 0 1px rgba(125, 148, 255, .25);
+}
+
+/* 系统开了「减少动态效果」就全部停掉 */
+@media (prefers-reduced-motion: reduce) {
+  .blob, .spark, .dots { animation: none !important; }
+  .spark { opacity: 0; }
 }
 </style>
