@@ -30,8 +30,7 @@
           </h1>
           <p class="headsubl">{{ tabSubl }}</p>
           <div class="grow"></div>
-          <span class="statechip" :class="wps.alive ? 'ok' : 'bad'"><i class="cb-ping"></i>云端 {{ wps.alive ? '在线' : '离线' }}</span>
-        </div>
+          </div>
 
         <section v-if="tab !== 'monitor'" class="capcall cb-ocean cb-land" style="animation-delay: .04s">
           <header class="caphead">
@@ -836,10 +835,6 @@ onMounted(() => { load(0); loadAudit(0); loadSettings(); loadMonitor(); loadAnns
 .meta { font-size: 12px; color: var(--cb-faint); white-space: nowrap; }
 .mebox { display: inline-grid; place-items: center; }
 .headsubl { font-size: 13px; color: var(--cb-faint); }
-.statechip { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: var(--cb-glass-2); box-shadow: inset 0 0 0 1px var(--cb-line); color: var(--cb-muted); }
-.statechip i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-.statechip.ok { color: var(--cb-up); }
-.statechip.bad { color: var(--cb-down); }
 
 /* 容量 callout */
 .capcall { padding: 18px 22px 16px; margin-bottom: 16px; }
