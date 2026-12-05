@@ -55,10 +55,10 @@ spring:
         exclusions: "*.js,*.gif,*.jpg,*.png,*.css,*.ico,/druid/*"
   data:
     redis:
-      host: localhost
-      port: 6379
-      password: ""
-      database: 0
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: ${REDIS_DB:0}
       timeout: 3000ms
       lettuce:
         pool:
@@ -92,7 +92,8 @@ wps:
   mem-cache-ttl: 3600
   # 不落盘：图片副本不写本地磁盘（只占带宽，不占存储）
   disk-cache-enabled: false
-  redis-cache-enabled: false
+  # 原图的 L2 缓存：开启后内存未命中先查 Redis，多实例部署时能共享热图
+  redis-cache-enabled: ${REDIS_CACHE_ENABLED:false}
   disk-cache-dir: .viewcache
   disk-cache-ttl: 3600
   # 缩略图落盘缓存：重启后仍然有效，刷新秒开

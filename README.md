@@ -49,7 +49,7 @@ WPan 把两头接起来：**底层用网盘当存储**，**上层给你一个像
 |:--|:--|
 | 玻璃界面 | 文件夹是拟态玻璃卡片，悬停展开纸片预览；深浅双主题 + 四套调色板 |
 | 批量操作 | 多选、全选、拖拽移动、右键菜单，50 个文件一次请求约 0.5 秒 |
-| 缩略图 | 服务端 `?w=` 缩放，内存 + 磁盘两级缓存，重启不丢，超限自动 LRU |
+| 缓存 | 原图走「内存 → Redis（可选）→ 云盘」，缩略图走「内存 → 磁盘」，超限自动 LRU |
 | 大图查看 | 渐进加载、缩放、旋转、键盘切换、原图直链 |
 | 分享页 | 独立 `/share` 路由，可选带 token，访客无需账号 |
 | 开放接口 | `/api/open/*`，用 API Key 调用，脚本和第三方可直接接入 |
@@ -98,9 +98,11 @@ flowchart TB
         direction LR
         WEB["Web 服务<br/>/api · /view<br/>/share · /open"]
         SVC["业务层<br/>上传 · 移动<br/>缩略图 · 配额"]
-        MEM["内存缓存<br/>LRU 256 MB"]
+        MEM["内存缓存<br/>原图 + 缩略图<br/>LRU 256 MB"]
         DISK["磁盘缓存<br/>缩略图 512 MB"]
     end
+
+    REDIS[("Redis（可选）<br/>原图 L2 缓存<br/>多实例共享")]
 
     subgraph L3["③ 数据层"]
         direction LR
@@ -115,10 +117,11 @@ flowchart TB
     WEB --> SVC
     SVC --> MEM
     SVC --> DISK
+    MEM -.->|"原图未命中"| REDIS
+    REDIS -.->|"仍未命中"| CLOUD
+    DISK -.->|"缩略图未命中"| CLOUD
     SVC --> DB
     SVC -->|"上传 / 下载 / 批量搬运"| CLOUD
-    MEM -.->|"未命中回源"| CLOUD
-    DISK -.->|"未命中回源"| CLOUD
     KA -.->|"定时校验 cookie"| CLOUD
 ```
 
@@ -130,7 +133,7 @@ flowchart TB
 |:--|:--|
 | 打开页面 | 请求 `/` → 返回打进 jar 的静态资源（Vue 打包产物） |
 | 列目录 | `GET /api/files?path=` → 查 MySQL 拿账号 → 用账号 cookie 调 WPS 云盘列目录 |
-| 看图片 | `GET /view/x.jpg?w=560` → 内存缓存 → 磁盘缩略图 → 都没有才回源云盘、缩放、回写两级缓存 |
+| 看图片 | `GET /view/x.jpg?w=560` → 内存 → Redis（原图）或磁盘（缩略图）→ 都没有才回源云盘、缩放、回写 |
 | 上传 | multipart 到 `/api/files/upload` → 转发云盘 → 累加配额与统计计数器 |
 | 批量移动 | 一次请求带 N 个文件名 → 云盘 `batch/task/move`；返回 ok 但文件没真动时，自动退回「下载 → 上传 → 删除」 |
 | 第三方调用 | `/api/open/*` + `X-API-Key`，绕过登录态，配额与审计照常记 |
@@ -138,7 +141,7 @@ flowchart TB
 ### 为什么这么分层
 
 - **单 jar**：前端构建产物直接进 `src/main/resources/static`，部署时只有 jar + MySQL，不需要单独跑 Node
-- **两级缓存**：内存抗热点（256 MB LRU），磁盘抗重启（512 MB，14 天）；原图**不进**磁盘缓存，避免 12 MB 的大图把盘吃满
+- **分层缓存**：原图走「内存 → Redis → 云盘」，Redis 开着能让多个实例共享同一份热图；缩略图走「内存 → 磁盘」，磁盘那份重启后还在，避免冷启动时又回源一遍。原图**不落磁盘**，防止 12 MB 的大图把盘吃满
 - **缓存只缓存缩略图**：同一张原图可能被要 160 / 480 / 560 / 1200 四种宽度，按宽度分开缓存，命中率高
 - **KeepAlive 独立**：云盘 cookie 会过期，定时探活比等用户点开报错更早发现问题
 - **统计落库**：上传统计写 `app_stat` 表，重启不清零（早期版本只在内存里，重启即归零）
@@ -358,6 +361,9 @@ wps:
 | `ADMIN_PASSWORD` | 初始管理员密码 | `admin123` |
 | `WPS_PROFILE` | 网盘凭据文件路径 | `wps_profile.real.json` |
 | `THUMB_CACHE_DIR` | 缩略图缓存目录 | `.viewcache/thumb` |
+| `REDIS_CACHE_ENABLED` | 是否启用 Redis 作为原图 L2 缓存 | `false` |
+| `REDIS_HOST` / `REDIS_PORT` | Redis 地址 | `localhost` / `6379` |
+| `REDIS_PASSWORD` / `REDIS_DB` | Redis 密码与库号 | 空 / `0` |
 
 网盘凭据放 `wps_profile.real.json`（格式见 `wps_profile.example.json`），里面是 cookie，已在 `.gitignore` 排除。
 
