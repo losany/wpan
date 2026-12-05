@@ -80,7 +80,7 @@ mybatis:
     default-statement-timeout: 30
 
 wps:
-  profile: wps_profile.real.json
+  profile: ${WPS_PROFILE:wps_profile.real.json}
   group-id: "${GROUP_ID:}"
   root: 图床
   view-token: ${VIEW_TOKEN:hutch}
@@ -96,7 +96,7 @@ wps:
   disk-cache-dir: .viewcache
   disk-cache-ttl: 3600
   # 缩略图落盘缓存：重启后仍然有效，刷新秒开
-  thumb-cache-dir: .viewcache/thumb
+  thumb-cache-dir: ${THUMB_CACHE_DIR:.viewcache/thumb}
   thumb-cache-hours: 336
   thumb-cache-max-mb: 512
   timeout-seconds: 120

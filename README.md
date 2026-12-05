@@ -55,6 +55,33 @@ java -jar target/hutch.jar
 
 **环境要求**：JDK 21+ · Maven 3.9+ · Node 18+ · MySQL 8（库名 `wpsoss`）
 
+## 快速开始 · Docker
+
+```bash
+cp .env.example .env      # 改一下 JWT_SECRET / ADMIN_PASSWORD
+docker compose up -d --build
+```
+
+打开 <http://localhost:8080>。MySQL 会自动建库，表在应用启动时自动创建。
+
+| 项 | 说明 |
+|:--|:--|
+| 端口 | 默认 `8080`，改 `.env` 里的 `APP_PORT` |
+| 数据卷 | `db`（MySQL 数据）、`thumb`（缩略图缓存） |
+| 网盘凭据 | 把 `wps_profile.real.json` 放项目根，取消 `docker-compose.yml` 里那行挂载的注释 |
+| 健康检查 | 容器内置 `GET /api/health`，30 秒一次 |
+
+常用命令：
+
+```bash
+docker compose logs -f app     # 看日志
+docker compose pull            # 拉新镜像（自己构建的话跳过）
+docker compose down            # 停止（数据卷保留）
+docker compose down -v         # 停止并删除数据
+```
+
+镜像分三段构建：Node 编前端 → Maven 打 jar → JRE 跑，最终镜像基于 `temurin:21-jre-alpine`，非 root 用户运行，`MaxRAMPercentage=75` 自动跟随容器内存限制。
+
 ## 配置
 
 密钥不进仓库。复制 `application-local.example.yml` 到项目外，改名 `application-local.yml`：

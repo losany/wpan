@@ -1,0 +1,49 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: hutch-db
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: wpsoss
+      MYSQL_USER: ${DB_USER:-hutch}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-hutch}
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-root}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  app:
+    build: .
+    image: hutch:latest
+    container_name: hutch
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:mysql://db:3306/wpsoss?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false&rewriteBatchedStatements=true
+      DB_USER: ${DB_USER:-hutch}
+      DB_PASSWORD: ${DB_PASSWORD:-hutch}
+      GROUP_ID: ${GROUP_ID:-}
+      JWT_SECRET: ${JWT_SECRET:-please-change-this-secret}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
+      VIEW_TOKEN: ${VIEW_TOKEN:-hutch}
+      TZ: Asia/Shanghai
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    volumes:
+      - thumb:/data/thumb
+      # 网盘凭据：把 wps_profile.real.json 放到项目根，然后取消下面这行注释
+      # - ./wps_profile.real.json:/data/wps_profile.json:ro
+
+volumes:
+  db:
+  thumb:
