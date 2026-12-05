@@ -5,7 +5,7 @@
     <div class="wrap">
       <header class="cb-topbar">
         <button class="brand" type="button" @click="router.push('/dashboard')">
-          <span class="brandmark">星</span>
+          <img class="brandmark" src="/logo-mark.png" alt="WPan" />
           <span class="brandtext"><b>WPan</b><small>WPan</small></span>
         </button>
 
@@ -827,7 +827,7 @@ onMounted(() => { load(0); loadAudit(0); loadSettings(); loadMonitor(); loadAnns
 .wrap { padding-left: 90px; }
 .grow { flex: 1; }
 .brand { display: inline-flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; }
-.brandmark { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 13px; background: var(--cb-pill); color: var(--cb-on-pill); font-weight: 800; font-size: 18px; }
+.brandmark { width: 38px; height: 38px; border-radius: 13px; object-fit: contain; }
 .brandtext { display: grid; line-height: 1.15; text-align: left; }
 .brandtext b { font-size: 16px; font-weight: 700; letter-spacing: -.02em; }
 .brandtext small { font-size: 10.5px; color: var(--cb-faint); letter-spacing: .1em; text-transform: uppercase; }

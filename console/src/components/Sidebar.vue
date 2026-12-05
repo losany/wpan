@@ -1,7 +1,7 @@
 <template>
   <aside class="sidebar">
     <div class="brand">
-      <div class="logo">星</div>
+      <img class="logo" src="/logo-mark.png" alt="WPan" />
       <div class="bt">
         <div class="bn">WPan</div>
         <div class="bs">WPan</div>
@@ -99,7 +99,7 @@ onMounted(async () => {
 <style scoped>
 .sidebar{width:214px;flex-shrink:0;background:#fff;border-right:1.5px solid var(--line);display:flex;flex-direction:column;padding:20px 13px 16px;height:100vh;position:sticky;top:0}
 .brand{display:flex;align-items:center;gap:10px;padding:0 6px 18px}
-.logo{width:40px;height:40px;border-radius:13px;background:linear-gradient(140deg,#3b82f6,#ff9dc0);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:#fff;box-shadow:0 6px 16px rgba(154,140,248,.35);transform:rotate(-4deg)}
+.logo { width: 40px; height: 40px; border-radius: 13px; object-fit: contain; }
 .bn{font-size:16px;font-weight:800;letter-spacing:2px;color:#1e293b;line-height:1.2}
 .bs{font-size:10.5px;color:var(--dim);letter-spacing:.8px}
 

@@ -6,7 +6,7 @@
 
     <div class="card box">
       <div class="brand">
-        <div class="logo">星</div>
+        <img class="logo" src="/logo-mark.png" alt="WPan" />
         <h1>WPan</h1>
         <p class="sub">WPan · 对象存储</p>
       </div>
@@ -224,15 +224,7 @@ onMounted(() => {
 }
 
 .brand { text-align: center; margin-bottom: 22px; }
-.logo {
-  width: 62px; height: 62px; margin: 0 auto 12px;
-  border-radius: 20px;
-  background: linear-gradient(140deg, var(--cb-pill), color-mix(in srgb, var(--cb-pill) 72%, var(--cb-primary-2)));
-  display: flex; align-items: center; justify-content: center;
-  font-size: 30px; font-weight: 800; color: #fff;
-  box-shadow: 0 10px 24px rgba(154, 140, 248, .38);
-  transform: rotate(-4deg);
-}
+.logo { width: 62px; height: 62px; border-radius: 20px; object-fit: contain; }
 .brand h1 { font-size: 25px; font-weight: 800; letter-spacing: 3px; color: #1e293b; }
 .brand .sub { font-size: 12.5px; color: var(--dim); margin-top: 3px; letter-spacing: .8px; }
 

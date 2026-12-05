@@ -2,7 +2,7 @@
   <div class="dockrail">
     <nav class="cb-dock" aria-label="主导航">
       <button class="cb-dock-btn brandbtn" type="button" :title="'WPan'" @click="go('/dashboard')">
-        <span class="brandmark">星</span>
+        <img class="brandmark" src="/logo-mark.png" alt="WPan" />
         <span class="cb-tipr">WPan</span>
       </button>
 
@@ -166,7 +166,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 <style scoped>
 .dockrail { position: fixed; left: 16px; top: 0; height: 100vh; display: flex; align-items: center; z-index: 30; }
 .brandbtn { opacity: 1; }
-.brandmark { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 9px; background: linear-gradient(140deg, #7fb8e8, #c9a5f0); color: #fff; font-weight: 800; font-size: 14px; }
+.brandmark { width: 26px; height: 26px; border-radius: 8px; object-fit: contain; }
 .badge { position: absolute; top: 3px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--cb-coral); color: #14202a; font-size: 10px; font-weight: 800; line-height: 16px; }
 .palwrap { position: relative; }
 .palpop { position: absolute; left: calc(100% + 12px); top: 50%; transform: translateY(-50%); width: 190px; padding: 10px; border-radius: 18px; display: grid; gap: 4px; z-index: 70; }
