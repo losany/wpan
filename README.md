@@ -75,6 +75,12 @@ flowchart LR
 
 好处很直接：**不用买 OSS、不用配 CDN、不用管备份**——空间是你自己的，数据也在你自己账号下。
 
+<p align="center">
+  <img src="docs/poster-900.jpg" width="470" alt="WPan 品牌形象" />
+</p>
+
+<p align="center"><sub>WPan 的品牌形象 · 一键上传，轻松管理</sub></p>
+
 ## 特性
 
 | | 能力 | 说明 |
