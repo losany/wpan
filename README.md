@@ -73,20 +73,6 @@ flowchart LR
 
 好处很直接：**不用买 OSS、不用配 CDN、不用管备份**——空间是你自己的，数据也在你自己账号下。
 
-## 吉祥物
-
-<img src="docs/mascot.svg" width="150" align="right" alt="PanBed 吉祥物 小盘" />
-
-**小盘** —— 一朵会笑的小云。
-
-头顶那张图是「床」，云朵是「盘」，合起来就是 PanBed：把图片放进云里。
-
-配色取自界面主题（青 → 蓝 → 紫），站点的 favicon 用的就是它。
-
-<sub>矢量源：<a href="docs/mascot.svg">docs/mascot.svg</a>（3.5 KB），改一发就换形象。</sub>
-
-<br clear="right" />
-
 ## 特性
 
 | | 能力 | 说明 |
