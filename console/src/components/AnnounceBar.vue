@@ -25,7 +25,7 @@ import { Info, X } from 'lucide-vue-next'
 const all = ref([])
 const dismissed = ref([])
 const expanded = ref({})
-const KEY = 'panbed_ann_dismissed'
+const KEY = 'wpan_ann_dismissed'
 
 const visible = computed(() => all.value.filter(a => !dismissed.value.includes(a.id)))
 

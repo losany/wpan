@@ -3,8 +3,8 @@
     <div class="brand">
       <div class="logo">星</div>
       <div class="bt">
-        <div class="bn">PanBed</div>
-        <div class="bs">PanBed</div>
+        <div class="bn">WPan</div>
+        <div class="bs">WPan</div>
       </div>
     </div>
 

@@ -7,8 +7,8 @@
     <div class="card box">
       <div class="brand">
         <div class="logo">星</div>
-        <h1>PanBed</h1>
-        <p class="sub">PanBed · 对象存储</p>
+        <h1>WPan</h1>
+        <p class="sub">WPan · 对象存储</p>
       </div>
 
       <div class="tabs">
@@ -76,7 +76,7 @@
         <p v-if="okMsg" class="tip ok big">{{ okMsg }}</p>
 
         <button class="btn primary sub" type="submit" :disabled="busy || !canSubmit">
-          {{ busy ? '请稍候…' : (mode === 'login' ? '进入PanBed' : '创建账号') }}
+          {{ busy ? '请稍候…' : (mode === 'login' ? '进入WPan' : '创建账号') }}
         </button>
       </form>
 
@@ -110,7 +110,7 @@ const showPwd = ref(false)
 const form = reactive({ username: '', password: '', password2: '', displayName: '', remember: true })
 const touched = reactive({ username: false, password: false, password2: false })
 
-const REMEMBER_KEY = 'panbed_last_user'
+const REMEMBER_KEY = 'wpan_last_user'
 
 /* ---------- 校验 ---------- */
 const userErr = computed(() => {

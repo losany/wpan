@@ -21,7 +21,7 @@ RUN mvn -B -q -DskipTests package
 # ---------- 3. 运行 ----------
 FROM eclipse-temurin:21-jre-alpine
 RUN apk add --no-cache tzdata wget \
- && addgroup -S panbed && adduser -S -G panbed panbed
+ && addgroup -S wpan && adduser -S -G wpan wpan
 
 ENV TZ=Asia/Shanghai \
     JAVA_OPTS="-XX:MaxRAMPercentage=75 -XX:+UseG1GC -Djava.security.egd=file:/dev/./urandom" \
@@ -29,9 +29,9 @@ ENV TZ=Asia/Shanghai \
     WPS_PROFILE=/data/wps_profile.json
 
 WORKDIR /app
-COPY --from=build /app/target/panbed.jar ./app.jar
-RUN mkdir -p /data/thumb && chown -R panbed:panbed /app /data
-USER panbed
+COPY --from=build /app/target/wpan.jar ./app.jar
+RUN mkdir -p /data/thumb && chown -R wpan:wpan /app /data
+USER wpan
 
 EXPOSE 8080
 VOLUME ["/data"]

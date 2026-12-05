@@ -4,7 +4,7 @@ setlocal
 cd /d "%~dp0"
 
 echo ============================================
-echo   PanBed - self-hosted object storage
+echo   WPan - self-hosted object storage
 echo ============================================
 echo.
 
@@ -25,7 +25,7 @@ if not exist "..\wps_profile.real.json" (
     )
 )
 
-if not exist "target\panbed.jar" (
+if not exist "target\wpan.jar" (
     echo [build] packaging ...
     call mvn -B -q -DskipTests package
     if errorlevel 1 (
@@ -36,7 +36,7 @@ if not exist "target\panbed.jar" (
 )
 
 echo [run] http://localhost:8080/
-start "" javaw -jar "target\panbed.jar" --server.port=8080
+start "" javaw -jar "target\wpan.jar" --server.port=8080
 timeout /t 8 /nobreak >nul
 start "" http://localhost:8080/
 endlocal

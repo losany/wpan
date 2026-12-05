@@ -1,8 +1,9 @@
-/* 改名迁移：三代旧前缀都搬到 panbed_*（前缀在运行时拼接，避免被全局替换误改） */
+/* 改名迁移：历代旧前缀都搬到 wpan_*（前缀运行时拼接，避免被全局替换误改） */
 ;(function migrateLegacyKeys() {
   const legacyPrefixes = [
     ['hoshi', 'dana_'].join(''),
     ['hut', 'ch_'].join(''),
+    ['pan', 'bed_'].join(''),
     ['wps_', 'imgbed_'].join('')
   ]
   const suffixes = ['theme', 'palette', 'palette_v2', 'perf', 'layout', 'ann_dismissed', 'last_user', 'token', 'user']
@@ -10,7 +11,7 @@
     for (const p of legacyPrefixes) {
       for (const s of suffixes) {
         const oldKey = p + s
-        const newKey = 'panbed_' + s
+        const newKey = 'wpan_' + s
         const v = localStorage.getItem(oldKey)
         if (v !== null && localStorage.getItem(newKey) === null) localStorage.setItem(newKey, v)
         localStorage.removeItem(oldKey)

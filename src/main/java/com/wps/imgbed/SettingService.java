@@ -25,7 +25,7 @@ public class SettingService {
         d.put("quota_free_mb", "512");
         d.put("quota_vip_mb", "10240");
         d.put("quota_svip_mb", "102400");
-        d.put("site_name", "PanBed");
+        d.put("site_name", "WPan");
         DEFAULTS = Collections.unmodifiableMap(d);
     }
 

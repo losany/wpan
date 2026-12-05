@@ -17,7 +17,7 @@ public class Banner {
         System.out.println();
         System.out.println("  " + edge);
         System.out.println("  |" + " ".repeat(WIDTH) + "|");
-        row("      P A N B E D");
+        row("      W P A N");
         row("      ---------");
         row("      Self-hosted object storage  /  v1.0");
         System.out.println("  |" + " ".repeat(WIDTH) + "|");

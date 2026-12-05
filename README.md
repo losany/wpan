@@ -1,12 +1,12 @@
 <div align="center">
 
-# PanBed
+# WPan
 
-**网盘图床 · 自建对象存储 · 界面是玻璃的**
+**WPS 云盘当存储，自建图床**
 
-把网盘当 S3 用 · 单 jar 部署 · 深浅双主题
+WPS 云空间当存储 · 单 jar 部署 · 深浅双主题
 
-[![GitHub](https://img.shields.io/badge/losany%2Fpanbed-181717?logo=github&logoColor=white)](https://github.com/losany/panbed)
+[![GitHub](https://img.shields.io/badge/losany%2Fwpan-181717?logo=github&logoColor=white)](https://github.com/losany/wpan)
 [![Made by](https://img.shields.io/badge/made%20by-losany-569cd6)](https://github.com/losany)
 [![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/21/)
 [![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.3-6DB33F?logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
@@ -20,8 +20,8 @@
 <br/>
 
 <p align="center">
-  <img src="docs/screenshot-light.png" width="49%" alt="PanBed 浅色主题" />
-  <img src="docs/screenshot-dark.png" width="49%" alt="PanBed 深色主题" />
+  <img src="docs/screenshot-light.png" width="49%" alt="WPan 浅色主题" />
+  <img src="docs/screenshot-dark.png" width="49%" alt="WPan 深色主题" />
 </p>
 
 <p align="center"><sub>浅色 / 深色两套主题，同一份数据</sub></p>
@@ -34,7 +34,7 @@
 
 网盘的 API 能存文件，但没有管理界面；对象存储有 SDK，但要花钱、要配 CDN、要写一堆上传逻辑。
 
-PanBed 把两头接起来：**底层用网盘当存储**，**上层给你一个像样的文件管理器**。一个 jar、一个 MySQL 就能跑，图片走服务端缩略图，几千张也不卡。
+WPan 把两头接起来：**底层用网盘当存储**，**上层给你一个像样的文件管理器**。一个 jar、一个 MySQL 就能跑，图片走服务端缩略图，几千张也不卡。
 
 - 不想为图床单独买 OSS 的人
 - 手上的网盘空间闲着，想拿来做图床 / 附件仓库
@@ -44,7 +44,7 @@ PanBed 把两头接起来：**底层用网盘当存储**，**上层给你一个�
 
 ```mermaid
 flowchart LR
-    B[浏览器] -->|/api 增删改查| A[PanBed<br/>Spring Boot]
+    B[浏览器] -->|/api 增删改查| A[WPan<br/>Spring Boot]
     B -->|/view?w=560 缩略图| A
     A --> M[(MySQL<br/>用户 / 审计 / 设置)]
     A --> C1[内存缓存<br/>LRU]
@@ -60,9 +60,9 @@ flowchart LR
 
 ## 基于 WPS 云盘
 
-底层调的是 **WPS 云盘（金山文档）** 的开放接口——文件真实存在你自己的云盘里，PanBed 只是一层界面。
+底层调的是 **WPS 云盘（金山文档）** 的开放接口——文件真实存在你自己的云盘里，WPan 只是一层界面。
 
-| WPS 能力 | PanBed 怎么用 |
+| WPS 能力 | WPan 怎么用 |
 |:--|:--|
 | 分片上传 / 秒传 | 大文件走 multipart，内容已存在时直接复用 |
 | 目录树 | 文件夹就是云盘目录，手机 / 电脑的 WPS 里能看到同一批文件 |
@@ -122,7 +122,7 @@ cd console && npm install && npm run build && cd ..
 mvn -DskipTests package
 
 # 运行
-java -jar target/panbed.jar
+java -jar target/wpan.jar
 ```
 
 默认账号 `admin / admin123`，**登录后第一件事就是改密码**。
@@ -151,7 +151,7 @@ wps:
 | `DB_URL` | MySQL 连接串 | `localhost:3306/wpsoss` |
 | `DB_USER` / `DB_PASSWORD` | 数据库账号 | `wpsoss` / 空 |
 | `GROUP_ID` | 网盘空间 ID | 空 |
-| `VIEW_TOKEN` | 图片预览与分享 token | `panbed` |
+| `VIEW_TOKEN` | 图片预览与分享 token | `wpan` |
 | `JWT_SECRET` | 登录签名密钥 | 占位值，**必须改** |
 | `ADMIN_PASSWORD` | 初始管理员密码 | `admin123` |
 | `WPS_PROFILE` | 网盘凭据文件路径 | `wps_profile.real.json` |
@@ -248,8 +248,8 @@ Issue 和 PR 都欢迎。改前端请先 `npm run build`，改后端请保证 `m
       <sub>作者 / 维护者</sub>
     </td>
     <td>
-      PanBed 从界面到后端都由我一个人在维护。<br/>
-      用着有问题、想要新功能，直接开 <a href="https://github.com/losany/panbed/issues">Issue</a>，
+      WPan 从界面到后端都由我一个人在维护。<br/>
+      用着有问题、想要新功能，直接开 <a href="https://github.com/losany/wpan/issues">Issue</a>，
       或者到 <a href="https://github.com/losany">GitHub</a> 找我。
     </td>
   </tr>
@@ -257,7 +257,7 @@ Issue 和 PR 都欢迎。改前端请先 `npm run build`，改后端请保证 `m
 
 ## License
 
-[AGPL-3.0](LICENSE) © PanBed contributors
+[AGPL-3.0](LICENSE) © WPan contributors
 
 这意味着：你可以自由使用、修改、分发；但如果你把它改成网络服务对外提供，也必须公开你改过的源码。
 

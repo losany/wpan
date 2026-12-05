@@ -12,9 +12,9 @@
   </parent>
 
   <groupId>com.wps</groupId>
-  <artifactId>panbed</artifactId>
+  <artifactId>wpan</artifactId>
   <version>1.0.0</version>
-  <name>panbed</name>
+  <name>wpan</name>
   <licenses>
     <license>
       <name>GNU Affero General Public License v3.0</name>
@@ -86,7 +86,7 @@
   </dependencies>
 
   <build>
-    <finalName>panbed</finalName>
+    <finalName>wpan</finalName>
     <plugins>
       <plugin>
         <groupId>org.springframework.boot</groupId>

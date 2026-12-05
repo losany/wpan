@@ -26,8 +26,8 @@
         <main class="docmain">
           <!-- 简介 -->
           <section id="intro" class="sec">
-            <h1>PanBed开放平台 <span class="tagline">API v1</span></h1>
-            <p class="lead">把PanBed当成一个对象存储来用。上传、列举、删除、取直链，全部通过 HTTP 完成。</p>
+            <h1>WPan开放平台 <span class="tagline">API v1</span></h1>
+            <p class="lead">把WPan当成一个对象存储来用。上传、列举、删除、取直链，全部通过 HTTP 完成。</p>
             <div class="note">
               <span class="ni">💡</span>
               <div>底层是云端文档服务，单文件上限 20 MB（可调）。直链永久有效，可嵌入网页或 Markdown。</div>
@@ -219,7 +219,7 @@
           </section>
 
           <div class="docfoot">
-            <span>PanBed · Open API v1</span>
+            <span>WPan · Open API v1</span>
             <span class="dot">·</span>
             <a class="lnk" @click.prevent="view = 'keys'">管理我的密钥 →</a>
           </div>
@@ -349,7 +349,7 @@ function jump(id) {
 const KEY_SAMPLE = 'sk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
 const HOST = 'https://your-host'
 
-const envTabs = 'export PANBED_KEY="' + KEY_SAMPLE + '"'
+const envTabs = 'export WPAN_KEY="' + KEY_SAMPLE + '"'
 
 const authTabs1 = 'curl -H "X-API-Key: ' + KEY_SAMPLE + '" ' + HOST + '/api/open/me'
 

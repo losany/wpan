@@ -1,7 +1,7 @@
 services:
   db:
     image: mysql:8.0
-    container_name: panbed-db
+    container_name: wpan-db
     restart: unless-stopped
     command:
       - --character-set-server=utf8mb4
@@ -9,8 +9,8 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
       MYSQL_DATABASE: wpsoss
-      MYSQL_USER: ${DB_USER:-panbed}
-      MYSQL_PASSWORD: ${DB_PASSWORD:-panbed}
+      MYSQL_USER: ${DB_USER:-wpan}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-wpan}
     volumes:
       - db:/var/lib/mysql
     healthcheck:
@@ -22,20 +22,20 @@ services:
 
   app:
     build: .
-    image: panbed:latest
-    container_name: panbed
+    image: wpan:latest
+    container_name: wpan
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
     environment:
       DB_URL: jdbc:mysql://db:3306/wpsoss?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false&rewriteBatchedStatements=true
-      DB_USER: ${DB_USER:-panbed}
-      DB_PASSWORD: ${DB_PASSWORD:-panbed}
+      DB_USER: ${DB_USER:-wpan}
+      DB_PASSWORD: ${DB_PASSWORD:-wpan}
       GROUP_ID: ${GROUP_ID:-}
       JWT_SECRET: ${JWT_SECRET:-please-change-this-secret}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
-      VIEW_TOKEN: ${VIEW_TOKEN:-panbed}
+      VIEW_TOKEN: ${VIEW_TOKEN:-wpan}
       TZ: Asia/Shanghai
     ports:
       - "${APP_PORT:-8080}:8080"
