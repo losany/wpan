@@ -24,7 +24,7 @@ WPS 云空间当存储 · 单 jar 部署 · 深浅双主题
   <img src="docs/screenshot-dark.png" width="49%" alt="WPan 深色主题" />
 </p>
 
-<p align="center"><sub>浅色 / 深色两套主题，同一份数据</sub></p>
+<p align="center"><sub>浅色 / 深色两套主题，同一份数据 · 示例照片来自 <a href="https://picsum.photos">Lorem Picsum</a> (Unsplash)</sub></p>
 
 </div>
 
