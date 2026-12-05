@@ -10,6 +10,8 @@ wpan:
   author: ${APP_AUTHOR:losany}
   author-url: ${APP_AUTHOR_URL:https://github.com/losany}
   repo: ${APP_REPO:https://github.com/losany/wpan}
+  # 定时查 GitHub 有没有新版本；网络不通时静默跳过，不影响使用
+  update-check-enabled: ${UPDATE_CHECK:true}
   qq-group: ${APP_QQ_GROUP:1136671491}
 
 server:

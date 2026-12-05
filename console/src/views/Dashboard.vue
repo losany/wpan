@@ -1,6 +1,6 @@
 <template>
   <div class="shell">
-    <Dock :active="view === 'recent' ? 'recent' : 'files'" />
+    <Dock :active="view === 'recent' ? 'recent' : 'files'" :update="updateInfo" />
 
     <div class="wrap">
       <header class="cb-topbar">
@@ -625,6 +625,15 @@ const route = useRoute()
 const user = ref(getUser())
 const isAdmin = computed(() => String(user.value?.role || '').toUpperCase() === 'ADMIN')
 const initial = computed(() => String(user.value?.displayName || user.value?.username || '?').charAt(0).toUpperCase())
+
+const updateInfo = ref(null)
+
+// 启动后延迟查一次版本，失败就算了（国内访问 api.github.com 经常超时）
+onMounted(() => {
+  setTimeout(async () => {
+    try { updateInfo.value = await api.checkVersion() } catch (e) { /* 静默 */ }
+  }, 3000)
+})
 
 const view = ref(String(route.query.view || ''))
 const asUser = ref(String(route.query.as || ''))

@@ -41,6 +41,8 @@ export const api = {
   },
   removeAvatar: () => req('DELETE', '/api/auth/avatar'),
 
+  checkVersion: () => req('GET', '/api/version'),
+
   about: () => req('GET', '/api/about'),
 
   setupStatus: () => req('GET', '/api/setup/status'),

@@ -364,6 +364,83 @@ Windows 用户可以直接双击 `start.bat`：它会检查配置 → 按需构�
 | 上传 413 | Nginx 的 `client_max_body_size` 太小 |
 | 页面提示「云端离线」 | cookie 过期，后台重新粘一次，不用重启 |
 
+## 更新
+
+### 怎么知道有没有新版
+
+界面右上角的「关于」按钮上出现**小红点**就是有新版本了，点开能看到当前版本和最新版本，附跳转链接。
+
+也可以直接问接口：
+
+```bash
+curl http://localhost:8080/api/version
+```
+
+```json
+{
+  "current": "1.0.0",
+  "latest": "1.1.0",
+  "updateAvailable": true,
+  "tag": "v1.1.0",
+  "url": "https://github.com/losany/wpan/releases/tag/v1.1.0"
+}
+```
+
+> **检查更新只读 GitHub 的 tag，不会自动下载或替换任何文件。**
+> 网络不通时静默跳过（`reason: "unreachable"`），不影响使用，也不会拖慢启动。
+> 想彻底关掉：`UPDATE_CHECK=false` 环境变量。
+
+### Docker 升级
+
+镜像发布在 `ghcr.io/losany/wpan`。把 `docker-compose.yml` 里的 `build:` 换成 `image:`：
+
+```yaml
+services:
+  app:
+    image: ghcr.io/losany/wpan:latest
+    # build: .        ← 注释掉这行
+```
+
+然后：
+
+```bash
+docker compose pull      # 拉新镜像
+docker compose up -d     # 重建容器
+```
+
+数据库在 `db` 卷里，**不会丢**。缩略图缓存会重建（首次访问稍慢）。
+
+### jar 升级
+
+```bash
+# 1. 停服务（Ctrl+C 或 kill 进程）
+# 2. 备份
+cp wpan.jar wpan.jar.bak
+# 3. 从 Release 页面下载新的 wpan.jar 覆盖
+# 4. 启动
+java -jar wpan.jar
+```
+
+需要保留的东西（都不在 jar 里，升级不影响）：
+
+| 文件 / 目录 | 内容 |
+|:--|:--|
+| `wps_profile.real.json` | WPS 凭据 |
+| `application-local.yml` | 数据库密码等本地配置 |
+| `data/avatar/` | 用户头像 |
+| `.viewcache/` | 缩略图缓存（可删，会自动重建） |
+| MySQL 数据库 | 用户、审计、设置、统计 |
+
+### 版本号规则
+
+`v1.2.3` = 主版本 . 次版本 . 补丁
+
+- **主版本**：不兼容变更（可能需要手动迁移数据）
+- **次版本**：新增功能
+- **补丁**：修 bug
+
+界面显示的版本号来自 `application.yml` 的 `wpan.version`，靠 `git tag` 发版时由 CI 构建。
+
 ## 配置
 
 除了 `.env`，应用层还有这些配置项。两种注入方式任选其一。

@@ -88,6 +88,7 @@
 
       <button class="cb-dock-btn" type="button" aria-label="关于" @click="aboutOpen = true">
         <Info :size="18" :stroke-width="2.2" />
+        <span v-if="props.update?.updateAvailable" class="updot" :title="'有新版本 v' + props.update.latest"></span>
         <span class="cb-tipr">关于</span>
       </button>
 
@@ -97,7 +98,7 @@
       </button>
     </nav>
   </div>
-  <AboutDialog v-model:open="aboutOpen" />
+  <AboutDialog v-model:open="aboutOpen" :update="props.update" />
 
   <nav class="mobiledock cb-dock" aria-label="主导航">
     <button v-for="it in mobileItems" :key="it.key" class="cb-dock-btn" type="button" :class="{ on: active === it.key }" @click="go(it.to)">
@@ -194,4 +195,12 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
   .mobiledock { display: flex; flex-direction: row; position: fixed; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 40; justify-content: center; border-radius: 999px; padding: 6px; }
   .mobiledock .cb-dock-btn.on::after { right: auto; left: 50%; top: auto; bottom: 2px; margin: 0 0 0 -2.5px; }
 }
+
+.updot {
+  position: absolute; top: 7px; right: 7px;
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #ef4444; box-shadow: 0 0 0 2px var(--cb-tool, #1a1f2b);
+  animation: upd-pulse 2s ease-in-out infinite;
+}
+@keyframes upd-pulse { 0%, 100% { opacity: 1 } 50% { opacity: .45 } }
 </style>

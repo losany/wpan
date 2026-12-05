@@ -19,6 +19,20 @@
             <dt>仓库</dt>
             <dd><a :href="info.repo" target="_blank" rel="noopener">{{ shortRepo }}</a></dd>
           </div>
+          <div>
+            <dt>版本</dt>
+            <dd>
+              v{{ info.version || '1.0.0' }}
+              <template v-if="props.update?.updateAvailable">
+                <span class="upnote">有新版本 v{{ props.update.latest }}</span>
+                <a class="uplink" :href="props.update.url" target="_blank" rel="noopener">去更新 →</a>
+              </template>
+              <span v-else-if="props.update && props.update.reason === 'unreachable'" class="upnote dim">
+                检查更新失败（网络）
+              </span>
+              <span v-else-if="props.update" class="upnote dim">已是最新</span>
+            </dd>
+          </div>
           <div v-if="info.qqGroup">
             <dt>交流群</dt>
             <dd>
@@ -125,4 +139,8 @@ dd a:hover { text-decoration: underline; }
 .ab-note { display: block; font-size: 11px; color: var(--cb-faint, #98a0b0); margin-top: 3px; }
 .ab-actions { display: flex; gap: 8px; margin-top: 20px; }
 .ab-actions .cb-btn { flex: 1; justify-content: center; font-size: 12.5px; text-decoration: none; }
+
+.upnote { font-size: 11.5px; color: #d97706; margin-left: 6px; }
+.upnote.dim { color: var(--cb-faint, #98a0b0); }
+.uplink { font-size: 11.5px; margin-left: 6px; }
 </style>
