@@ -57,7 +57,9 @@ export const api = {
   changePassword:  (oldPassword, newPassword) => req('POST', '/api/auth/password', { oldPassword, newPassword }),
 
   login: (u, p) => req('POST', '/api/auth/login', { username: u, password: p }),
-  register: (u, p, d) => req('POST', '/api/auth/register', { username: u, password: p, displayName: d }),
+  registerConfig: () => req('GET', '/api/auth/register-config'),
+  sendCode: (email) => req('POST', '/api/auth/send-code', { email }),
+  register: (u, p, d, e, c) => req('POST', '/api/auth/register', { username: u, password: p, displayName: d, email: e, code: c }),
   me: () => req('GET', '/api/auth/me'),
   list: (path, asUser) =>
     req('GET', '/api/files?path=' + encodeURIComponent(path || '') +

@@ -12,10 +12,14 @@ public class AuthController {
 
     private final AuthService auth;
     private final JwtUtil jwt;
+    private final EmailService emails;
+    private final SettingService settings;
 
-    public AuthController(AuthService auth, JwtUtil jwt) {
+    public AuthController(AuthService auth, JwtUtil jwt, EmailService emails, SettingService settings) {
         this.auth = auth;
         this.jwt = jwt;
+        this.emails = emails;
+        this.settings = settings;
     }
 
     @PostMapping("/login")
@@ -44,7 +48,26 @@ public class AuthController {
     @PostMapping("/register")
     public Map<String, Object> register(@RequestBody Map<String, String> body, HttpServletRequest req) {
         rateLimitRegister(req);
-        return auth.register(body.get("username"), body.get("password"), body.get("displayName"));
+        return auth.register(body.get("username"), body.get("password"), body.get("displayName"),
+                body.get("email"), body.get("code"));
+    }
+
+    /** 注册前先要验证码 */
+    @PostMapping("/send-code")
+    public Map<String, Object> sendCode(@RequestBody Map<String, String> body) {
+        if (!settings.getBool("allow_register", true)) {
+            throw new WpsException("管理员已关闭注册", 403);
+        }
+        return emails.send(body.get("email"), "register");
+    }
+
+    /** 前端据此决定要不要显示邮箱验证码那几行 */
+    @GetMapping("/register-config")
+    public Map<String, Object> registerConfig() {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("requireEmail", emails.enabled());
+        m.put("allowRegister", settings.getBool("allow_register", true));
+        return m;
     }
 
     @PostMapping("/password")

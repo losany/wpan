@@ -3,6 +3,7 @@
 # 项目元信息：前端「关于」面板和 /api/about 都读这里
 # 二开时改这几行，协议要求保留原作者署名
 # ---------------------------------------------------------------
+
 wpan:
   name: ${APP_NAME:WPan}
   version: 1.0.0
@@ -13,6 +14,8 @@ wpan:
   # 定时查 GitHub 有没有新版本；网络不通时静默跳过，不影响使用
   update-check-enabled: ${UPDATE_CHECK:true}
   qq-group: ${APP_QQ_GROUP:1136671491}
+  mail-from: ${MAIL_FROM:}
+  site-name: ${SITE_NAME:WPan}
 
 server:
   port: 8080
@@ -21,6 +24,19 @@ server:
     max-http-form-post-size: 30MB
 
 spring:
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:465}
+    username: ${MAIL_USER:}
+    password: ${MAIL_PASS:}
+    default-encoding: UTF-8
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.ssl.enable: true
+      mail.smtp.socketFactory.class: javax.net.ssl.SSLSocketFactory
+      mail.smtp.connectiontimeout: 8000
+      mail.smtp.timeout: 8000
+      mail.smtp.writetimeout: 8000
   # 本地私密配置（数据库密码 / 站点 token 等）放在项目外的 application-local.yml
   # 该文件已被 .gitignore 排除，仓库里不会出现任何真实密钥
   config:

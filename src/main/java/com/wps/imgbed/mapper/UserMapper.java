@@ -8,7 +8,7 @@ import java.util.List;
 @Mapper
 public interface UserMapper {
 
-    String COLS = "id, username, password_hash, display_name, role, quota_bytes, used_bytes, root_dir, enabled, created_at, member_level, member_expire_at";
+    String COLS = "id, username, password_hash, display_name, email, role, quota_bytes, used_bytes, root_dir, enabled, created_at, member_level, member_expire_at";
 
     @Select("select " + COLS + " from app_user where username = #{username}")
     User findByUsername(@Param("username") String username);
@@ -19,8 +19,8 @@ public interface UserMapper {
     @Select("select count(*) from app_user where username = #{username}")
     int countByUsername(@Param("username") String username);
 
-    @Insert("insert into app_user(username, password_hash, display_name, role, quota_bytes, used_bytes, root_dir, enabled, created_at) "
-            + "values(#{username}, #{passwordHash}, #{displayName}, #{role}, #{quotaBytes}, #{usedBytes}, #{rootDir}, #{enabled}, #{createdAt})")
+    @Insert("insert into app_user(username, password_hash, display_name, email, role, quota_bytes, used_bytes, root_dir, enabled, created_at) "
+            + "values(#{username}, #{passwordHash}, #{displayName}, #{email}, #{role}, #{quotaBytes}, #{usedBytes}, #{rootDir}, #{enabled}, #{createdAt})")
     @Options(useGeneratedKeys = true, keyProperty = "id", keyColumn = "id")
     int insert(User u);
 

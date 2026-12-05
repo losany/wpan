@@ -9,6 +9,9 @@ public class User {
     private String username;
     private String passwordHash;
     private String displayName;
+
+    /** 注册时验证过的邮箱，没启用邮箱验证的部署为空 */
+    private String email;
     private String role = "USER";
     private long quotaBytes = 512L * 1024 * 1024;
     private long usedBytes = 0L;
@@ -28,6 +31,8 @@ public class User {
     public void setUsername(String v) { this.username = v; }
     public String getPasswordHash() { return passwordHash; }
     public void setPasswordHash(String v) { this.passwordHash = v; }
+    public String getEmail() { return email; }
+    public void setEmail(String v) { this.email = v; }
     public String getDisplayName() { return displayName; }
     public void setDisplayName(String v) { this.displayName = v; }
     public String getRole() { return role; }

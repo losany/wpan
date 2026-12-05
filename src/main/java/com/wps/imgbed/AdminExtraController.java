@@ -99,7 +99,7 @@ public class AdminExtraController {
         String role = String.valueOf(body.getOrDefault("role", "USER")).toUpperCase();
         Object qo = body.get("quotaBytes");
 
-        auth.register(username, password, displayName);
+        auth.createUser(username, password, displayName);
         User u = users.findByUsername(username);
         if (u == null) throw new WpsException("用户创建失败", 500);
 

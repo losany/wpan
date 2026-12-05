@@ -64,6 +64,25 @@
             <input class="inp" v-model.trim="form.displayName" placeholder="显示名称" />
           </div>
 
+          <!-- 邮箱（启用邮箱验证的部署才有） -->
+          <div class="field" v-if="mode === 'register' && needEmail">
+            <label>邮箱</label>
+            <input class="inp" v-model.trim="form.email" type="email" autocomplete="email"
+                   placeholder="用于接收验证码" />
+          </div>
+
+          <!-- 验证码 -->
+          <div class="field" v-if="mode === 'register' && needEmail">
+            <label>验证码</label>
+            <div class="coderow">
+              <input class="inp" v-model.trim="form.code" inputmode="numeric" maxlength="6"
+                     placeholder="6 位数字" autocomplete="one-time-code" />
+              <button class="codebtn" type="button" :disabled="codeBusy || countdown > 0" @click="sendCode">
+                {{ countdown > 0 ? countdown + ' 秒' : (codeBusy ? '发送中…' : '获取验证码') }}
+              </button>
+            </div>
+          </div>
+
           <!-- 密码 -->
           <div class="field">
             <label>密码</label>
@@ -150,8 +169,14 @@ const busy = ref(false)
 const error = ref('')
 const okMsg = ref('')
 const showPwd = ref(false)
+const needEmail = ref(false)
+const codeBusy = ref(false)
+const countdown = ref(0)
+let cdTimer = null
 
-const form = reactive({ username: '', password: '', password2: '', displayName: '', remember: true })
+const form = reactive({
+  email: '',
+  code: '', username: '', password: '', password2: '', displayName: '', remember: true })
 
 // 站点公开配置：allow_register 由超管在后台「设置」里控制
 const allowRegister = ref(true)
@@ -200,8 +225,12 @@ const strength = computed(() => {
 const strengthText = computed(() => ['', '偏弱', '一般', '很强'][strength.value])
 
 const canSubmit = computed(() => {
-  if (mode.value === 'login') return form.username && form.password
-  return form.username && form.password && form.password2 && !userErr.value && !pwdErr.value && !pwd2Err.value
+  if (mode.value === 'login') return !!form.username && !!form.password
+  // 注册模式：启用邮箱验证时，邮箱和 6 位验证码都必须填
+  const mailOk = !needEmail.value
+    || (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email) && form.code.length === 6)
+  return mailOk && !!form.username && !!form.password && !!form.password2
+    && !userErr.value && !pwdErr.value && !pwd2Err.value
 })
 
 /* ---------- 行为 ---------- */
@@ -234,7 +263,7 @@ async function submit() {
   try {
     const r = mode.value === 'login'
       ? await api.login(form.username, form.password)
-      : await api.register(form.username, form.password, form.displayName)
+      : await api.register(form.username, form.password, form.displayName, form.email, form.code)
 
     if (form.remember) localStorage.setItem(REMEMBER_KEY, form.username)
     else localStorage.removeItem(REMEMBER_KEY)
@@ -245,6 +274,36 @@ async function submit() {
     error.value = e.message
   } finally {
     busy.value = false
+  }
+}
+
+onMounted(async () => {
+  // 看后端有没有配 SMTP，决定注册表单要不要显示邮箱那几行
+  try {
+    const c = await api.registerConfig()
+    needEmail.value = !!c.requireEmail
+  } catch (e) { /* 拿不到就当不需要 */ }
+})
+
+async function sendCode() {
+  error.value = ''
+  okMsg.value = ''
+  const em = (form.email || '').trim()
+  if (!em) { error.value = '先填一下邮箱'; return }
+  codeBusy.value = true
+  try {
+    const r = await api.sendCode(em)
+    countdown.value = Number(r.retryAfter) || 60
+    if (cdTimer) clearInterval(cdTimer)
+    cdTimer = setInterval(() => {
+      countdown.value -= 1
+      if (countdown.value <= 0) { clearInterval(cdTimer); cdTimer = null }
+    }, 1000)
+    okMsg.value = '验证码已发到 ' + (r.email || em)
+  } catch (e) {
+    error.value = e.message || '发送失败'
+  } finally {
+    codeBusy.value = false
   }
 }
 
@@ -630,4 +689,22 @@ html[data-cb-theme="dark"] .vbadge {
   .blob, .spark, .dots { animation: none !important; }
   .spark { opacity: 0; }
 }
+
+.coderow { display: flex; gap: 8px; }
+.coderow .inp { flex: 1; min-width: 0; letter-spacing: 2px; }
+.codebtn {
+  flex: none; padding: 0 14px; height: 44px;
+  border: 0; border-radius: 11px; cursor: pointer;
+  font-size: 12.5px; font-weight: 600; white-space: nowrap;
+  color: #4f6df5; background: rgba(79, 109, 245, .1);
+  box-shadow: inset 0 0 0 1px rgba(79, 109, 245, .2);
+  transition: background .14s ease, color .14s ease;
+}
+.codebtn:hover:not(:disabled) { background: rgba(79, 109, 245, .16); }
+.codebtn:disabled { color: #94a3b8; background: #f1f5f9; box-shadow: none; cursor: not-allowed; }
+html[data-cb-theme="dark"] .codebtn {
+  color: #7d94ff; background: rgba(125, 148, 255, .14);
+  box-shadow: inset 0 0 0 1px rgba(125, 148, 255, .22);
+}
+html[data-cb-theme="dark"] .codebtn:disabled { color: #6b7383; background: #232a35; box-shadow: none; }
 </style>

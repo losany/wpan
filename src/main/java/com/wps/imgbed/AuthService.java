@@ -16,6 +16,7 @@ public class AuthService {
     private final UserMapper users;
     private final JwtUtil jwt;
     private final org.springframework.jdbc.core.JdbcTemplate jdbc;
+    private final EmailService emails;
     private final SettingService settings;
     private final BCryptPasswordEncoder enc = new BCryptPasswordEncoder();
 
@@ -36,11 +37,13 @@ public class AuthService {
     @Value("${wps.avatar-dir:data/avatar}")
     private String avatarDir;
 
-    public AuthService(UserMapper users, JwtUtil jwt, org.springframework.jdbc.core.JdbcTemplate jdbc, SettingService settings) {
+    public AuthService(UserMapper users, JwtUtil jwt, org.springframework.jdbc.core.JdbcTemplate jdbc,
+                       SettingService settings, EmailService emails) {
         this.users = users;
         this.jwt = jwt;
         this.jdbc = jdbc;
         this.settings = settings;
+        this.emails = emails;
         ensureSchema(jdbc);
     }
 
@@ -75,6 +78,7 @@ public class AuthService {
                     + "enabled boolean not null default true, "
                     + "created_at timestamp not null)");
             jdbc.execute("create unique index if not exists uk_app_user_name on app_user(username)");
+            try { jdbc.execute("alter table app_user add column if not exists email varchar(160) null"); } catch (Exception ignore) {}
             try { jdbc.execute("alter table app_user add column if not exists member_level varchar(16) default 'FREE'"); } catch (Exception ignore) {}
             try { jdbc.execute("alter table app_user add column if not exists member_expire_at timestamp null"); } catch (Exception ignore) {}
         } catch (Exception e) {
@@ -115,7 +119,8 @@ public class AuthService {
     }
 
     @Transactional
-    public Map<String, Object> register(String username, String password, String displayName) {
+    public Map<String, Object> register(String username, String password, String displayName,
+                                        String email, String code) {
         // 超管在「设置」里关掉开放注册后，注册入口在后端一并失效，不能只靠前端隐藏按钮
         if (!settings.getBool("allow_register", true)) {
             throw new WpsException("管理员已关闭注册，请联系管理员开通账号", 403);
@@ -123,6 +128,52 @@ public class AuthService {
         if (settings.getBool("maintenance", false)) {
             throw new WpsException(settings.get("maintenance_msg"), 503);
         }
+        if (username == null || username.length() < 3 || username.length() > 32) {
+            throw new WpsException("用户名需 3~32 字符", 400);
+        }
+        if (!username.matches("[A-Za-z0-9_.-]+")) {
+            throw new WpsException("用户名只能用字母数字和 _ . -", 400);
+        }
+        if (password == null || password.length() < 6) {
+            throw new WpsException("密码至少 6 位", 400);
+        }
+        if (users.countByUsername(username) > 0) {
+            throw new WpsException("用户名已被占用", 409);
+        }
+
+        // 配了 SMTP 就强制校验邮箱验证码；没配的部署（本地/内网）跳过这一步
+        String mail = null;
+        if (emails.enabled()) {
+            mail = EmailService.normalize(email);
+            if (mail == null) throw new WpsException("请填写有效的邮箱地址", 400);
+            if (!emails.verify(mail, code, "register")) {
+                throw new WpsException("验证码不正确或已过期，请重新获取", 400);
+            }
+            Integer dup = jdbc.queryForObject("select count(*) from app_user where email = ?", Integer.class, mail);
+            if (dup != null && dup > 0) {
+                throw new WpsException("这个邮箱已经注册过了", 409);
+            }
+        }
+
+        User u = new User();
+        u.setUsername(username);
+        u.setPasswordHash(enc.encode(password));
+        u.setDisplayName(displayName == null || displayName.isBlank() ? username : displayName);
+        u.setEmail(mail);
+        u.setRole("USER");
+        u.setQuotaBytes(defaultQuotaMb * 1024 * 1024);
+        u.setRootDir("users/" + username);
+        u.setMemberLevel("FREE");
+        users.insert(u);
+        return tokenPayload(u);
+    }
+
+    /**
+     * 管理员在后台手动建号：不要求邮箱验证码，但同样做用户名和密码校验。
+     * 和公开注册的区别只有"跳过邮箱校验"这一点 —— 否则后台建号会被卡住。
+     */
+    @Transactional
+    public Map<String, Object> createUser(String username, String password, String displayName) {
         if (username == null || username.length() < 3 || username.length() > 32) {
             throw new WpsException("用户名需 3~32 字符", 400);
         }
