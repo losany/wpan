@@ -122,11 +122,13 @@
     </main>
 
     <footer class="lfoot">
-      <span>Made by <a href="https://github.com/losany" target="_blank" rel="noopener">losany</a></span>
-      <span class="dot">·</span>
-      <a href="https://github.com/losany/wpan" target="_blank" rel="noopener">GitHub</a>
-      <span class="dot">·</span>
-      <span>QQ 群 1136671491</span>
+      <a class="aw" href="https://github.com/losany" target="_blank" rel="noopener">
+        <em>✦</em>Made by losany
+      </a>
+      <a class="aw" href="https://github.com/losany/wpan" target="_blank" rel="noopener">
+        <em>◈</em>GitHub
+      </a>
+      <span class="aw"><em>◍</em>QQ 群 1136671491</span>
     </footer>
   </div>
 </template>
@@ -466,12 +468,26 @@ onMounted(() => {
 .lfoot {
   position: relative; z-index: 1;
   padding: 18px 20px 26px;
-  display: flex; align-items: center; justify-content: center; gap: 10px;
-  font-size: 12px; color: #94a3b8;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 9px;
 }
-.lfoot a { color: #64748b; text-decoration: none; border-bottom: 1px dotted currentColor; }
-.lfoot a:hover { color: #4f6df5; }
-.lfoot .dot { opacity: .5; }
+/* 页脚链接套用和上方同样的勋章外观，只是可点 */
+a.aw {
+  text-decoration: none; cursor: pointer;
+  transition: transform .14s ease, box-shadow .14s ease, color .14s ease;
+}
+a.aw:hover {
+  transform: translateY(-1px);
+  color: #4f6df5;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.95),
+              inset 0 0 0 1px rgba(79,109,245,.4),
+              0 4px 12px rgba(15,23,42,.08);
+}
+html[data-cb-theme="dark"] a.aw:hover {
+  color: #7d94ff;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07),
+              inset 0 0 0 1px rgba(125,148,255,.45),
+              0 4px 14px rgba(0,0,0,.4);
+}
 
 /* ============ 响应式 ============ */
 @media (max-width: 960px) {
