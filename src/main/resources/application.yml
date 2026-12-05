@@ -10,6 +10,7 @@ wpan:
   author: ${APP_AUTHOR:losany}
   author-url: ${APP_AUTHOR_URL:https://github.com/losany}
   repo: ${APP_REPO:https://github.com/losany/wpan}
+  qq-group: ${APP_QQ_GROUP:1136671491}
 
 server:
   port: 8080

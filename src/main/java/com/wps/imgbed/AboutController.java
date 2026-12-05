@@ -36,6 +36,9 @@ public class AboutController {
     @Value("${wpan.repo:https://github.com/losany/wpan}")
     private String repo;
 
+    @Value("${wpan.qq-group:}")
+    private String qqGroup;
+
     @GetMapping("/about")
     public Map<String, Object> about() {
         Map<String, Object> m = new LinkedHashMap<>();
@@ -50,6 +53,7 @@ public class AboutController {
         m.put("license", "PolyForm Noncommercial 1.0.0");
         m.put("licenseUrl", repo + "/blob/main/LICENSE");
         m.put("licenseNote", "源码可见，允许个人/非商业使用；商业使用需另行授权");
+        m.put("qqGroup", qqGroup);
         m.put("stack", "Spring Boot 3.3 · Java 21 · Vue 3 · MySQL 8");
         return m;
     }

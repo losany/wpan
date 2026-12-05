@@ -19,6 +19,15 @@
             <dt>仓库</dt>
             <dd><a :href="info.repo" target="_blank" rel="noopener">{{ shortRepo }}</a></dd>
           </div>
+          <div v-if="info.qqGroup">
+            <dt>交流群</dt>
+            <dd>
+              <button class="ab-copy" type="button" @click="copyGroup">
+                QQ {{ info.qqGroup }}
+                <span class="ab-copy-hint">{{ copied ? '已复制' : '点击复制' }}</span>
+              </button>
+            </dd>
+          </div>
           <div>
             <dt>技术栈</dt>
             <dd>{{ info.stack }}</dd>
@@ -50,6 +59,7 @@ const props = defineProps({ open: Boolean })
 const emit = defineEmits(['update:open'])
 
 const info = ref({})
+const copied = ref(false)
 
 const shortRepo = computed(() => {
   const u = info.value.repo || ''
@@ -57,6 +67,26 @@ const shortRepo = computed(() => {
 })
 
 function close() { emit('update:open', false) }
+
+async function copyGroup() {
+  const g = info.value.qqGroup
+  if (!g) return
+  try {
+    await navigator.clipboard.writeText(g)
+  } catch (e) {
+    // 非 https 环境下 clipboard 不可用，退回临时 textarea
+    const ta = document.createElement('textarea')
+    ta.value = g
+    ta.style.position = 'fixed'
+    ta.style.opacity = '0'
+    document.body.appendChild(ta)
+    ta.select()
+    try { document.execCommand('copy') } catch (_) {}
+    document.body.removeChild(ta)
+  }
+  copied.value = true
+  setTimeout(() => { copied.value = false }, 1600)
+}
 
 watch(() => props.open, async (v) => {
   if (!v || info.value.repo) return
@@ -87,6 +117,11 @@ dt { font-size: 12px; color: var(--cb-faint, #98a0b0); }
 dd { margin: 0; font-size: 12.5px; word-break: break-all; }
 dd a { color: var(--cb-accent, #4f6df5); text-decoration: none; }
 dd a:hover { text-decoration: underline; }
+.ab-copy { border: 0; background: var(--cb-well, #f2f5f9); color: var(--cb-ink, #1f2937);
+  padding: 4px 9px; border-radius: 7px; font: inherit; font-size: 12.5px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 7px; }
+.ab-copy:hover { background: var(--cb-accent-soft, #eef1ff); }
+.ab-copy-hint { font-size: 10.5px; color: var(--cb-faint, #98a0b0); }
 .ab-note { display: block; font-size: 11px; color: var(--cb-faint, #98a0b0); margin-top: 3px; }
 .ab-actions { display: flex; gap: 8px; margin-top: 20px; }
 .ab-actions .cb-btn { flex: 1; justify-content: center; font-size: 12.5px; text-decoration: none; }

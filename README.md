@@ -812,7 +812,9 @@ Issue 和 PR 都欢迎。改前端请先 `npm run build`，改后端请保证 `m
     <td>
       WPan 从界面到后端都由我一个人在维护。<br/>
       用着有问题、想要新功能，直接开 <a href="https://github.com/losany/wpan/issues">Issue</a>，
-      或者到 <a href="https://github.com/losany">GitHub</a> 找我。
+      或者到 <a href="https://github.com/losany">GitHub</a> 找我。<br/>
+      <br/>
+      交流群：<b>QQ 1136671491</b>（部署踩坑、功能讨论都在这儿）
     </td>
   </tr>
 </table>
