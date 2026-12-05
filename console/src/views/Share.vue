@@ -22,6 +22,49 @@
         <p class="cb-faint">链接可能已失效，或文件已被移动、删除。</p>
       </div>
 
+      <section v-else-if="info.type === 'bundle'" class="cb-pane sh-card">
+        <div class="sh-dirhead">
+          <span class="sh-diricon"><Share2 :size="20" :stroke-width="2.2" /></span>
+          <div class="sh-dirmeta">
+            <b>分享的 {{ info.count }} 项</b>
+            <span class="cb-faint">
+              <template v-if="info.imageCount">{{ info.imageCount }} 张图片 · </template>
+              短码 {{ info.code }}
+            </span>
+          </div>
+        </div>
+
+        <div v-if="!info.items || !info.items.length" class="sh-empty">这个分享里没有内容</div>
+
+        <div v-else class="sh-grid">
+          <template v-for="it in info.items" :key="it.path">
+            <!-- 文件夹：点了进它自己的分享页 -->
+            <a v-if="it.dir" class="sh-cell" :href="'#' + it.href">
+              <span class="sh-thumb sh-folder">
+                <FolderOpen :size="30" :stroke-width="1.7" />
+              </span>
+              <span class="sh-cellname">{{ it.name }}</span>
+            </a>
+            <!-- 文件 -->
+            <a v-else class="sh-cell" :href="it.view" target="_blank" rel="noopener" :title="it.name">
+              <span class="sh-thumb">
+                <img v-if="it.image" :src="it.view + '&w=480'" :alt="it.name" loading="lazy" decoding="async" />
+                <span v-else class="sh-ext">{{ (it.ext || 'FILE').toUpperCase() }}</span>
+              </span>
+              <span class="sh-cellname">{{ it.name }}</span>
+            </a>
+          </template>
+        </div>
+
+        <div class="sh-actions">
+          <button class="cb-btn cb-btn-sm" type="button" @click="copyShare">
+            <Link2 :size="14" :stroke-width="2.4" /><span>复制分享链接</span>
+          </button>
+          <div class="grow"></div>
+          <span class="cb-faint mono sh-path">短码 {{ info.code }}</span>
+        </div>
+      </section>
+
       <section v-else-if="info.type === 'dir'" class="cb-pane sh-card">
         <div class="sh-dirhead">
           <span class="sh-diricon"><FolderOpen :size="20" :stroke-width="2.2" /></span>
@@ -110,7 +153,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getToken } from '../api'
-import { Check, Code2, Download, FileText, FolderOpen, Link2, TriangleAlert } from 'lucide-vue-next'
+import { Check, Code2, Download, FileText, FolderOpen, Link2, Share2, TriangleAlert } from 'lucide-vue-next'
 
 const route = useRoute()
 const router = useRouter()
@@ -186,20 +229,37 @@ function enterApp() {
 }
 
 onMounted(async () => {
+  const c = String(route.query.c || '')
   const p = String(route.query.p || '')
   const t = String(route.query.t || '')
-  if (!p || !t) {
+  const isDir = route.query.dir === '1' || route.query.dir === 'true'
+
+  // 三种入口：批量短码 c / 文件夹 p+dir / 单文件 p
+  let qs = ''
+  if (c) {
+    qs = 'c=' + encodeURIComponent(c)
+  } else if (p && t) {
+    qs = 'p=' + encodeURIComponent(p) + '&t=' + encodeURIComponent(t) + (isDir ? '&dir=1' : '')
+  } else {
     loading.value = false
     error.value = '分享链接不完整'
     return
   }
+
   try {
-    const r = await fetch('/api/share/info?p=' + encodeURIComponent(p) + '&t=' + encodeURIComponent(t))
+    const r = await fetch('/api/share/info?' + qs)
     const data = await r.json().catch(() => ({}))
     if (!r.ok || data.ok === false) throw new Error(data.detail || ('HTTP ' + r.status))
     info.value = data
-    document.title = data.name + ' · WPan'
     loading.value = false
+
+    // 文件夹 / 批量模式没有单文件的 view，跳过体积和尺寸探测
+    if (data.type === 'dir' || data.type === 'bundle') {
+      document.title = (data.type === 'dir' ? data.name : '分享的 ' + data.count + ' 项') + ' · WPan'
+      return
+    }
+
+    document.title = data.name + ' · WPan'
 
     /* 体积：优先 HEAD 的 content-length，退化为 GET 的 blob 大小 */
     fetch(data.view, { method: 'HEAD' })
@@ -321,4 +381,11 @@ html[data-cb-theme="dark"] .sh-diricon { background: #232a35; color: #7d94ff; }
 html[data-cb-theme="dark"] .sh-thumb { background: #1b212b; box-shadow: inset 0 0 0 1px #2a3240; }
 html[data-cb-theme="dark"] .sh-cell:hover .sh-thumb { box-shadow: 0 8px 22px rgba(0, 0, 0, .45), inset 0 0 0 1px #7d94ff; }
 html[data-cb-theme="dark"] .sh-cellname { color: #8b93a3; }
+
+.sh-folder {
+  display: grid; place-items: center;
+  color: var(--cb-primary, #4f6df5);
+  background: var(--cb-well, #f2f5fb);
+}
+html[data-cb-theme="dark"] .sh-folder { color: #7d94ff; background: #1b212b; }
 </style>

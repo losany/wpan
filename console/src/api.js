@@ -50,6 +50,8 @@ export const api = {
   setupStatus: () => req('GET', '/api/setup/status'),
   setupInit: (body) => req('POST', '/api/setup/init', body),
 
+  batchShare: (items) => req('POST', '/api/share/batch', { items }),
+
   changePassword:  (oldPassword, newPassword) => req('POST', '/api/auth/password', { oldPassword, newPassword }),
 
   login: (u, p) => req('POST', '/api/auth/login', { username: u, password: p }),

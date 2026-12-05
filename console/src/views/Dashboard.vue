@@ -1364,6 +1364,7 @@ function buildCtx(kind, target) {
   }
   if (selCount.value > 1 && target && isSel(target)) {
     return [
+      { id: 'share-batch', label: '分享 ' + selCount.value + ' 项', icon: Share2 },
       { id: 'move', label: '移动 ' + selCount.value + ' 项到…', icon: FolderInput },
       { id: 'download', label: '下载 ' + selCount.value + ' 项', icon: Download },
       { id: 'delete', label: '删除 ' + selCount.value + ' 项', icon: Trash2, danger: true },
@@ -1441,6 +1442,31 @@ function openViewer(it) {
   if (i < 0) i = list.findIndex((x) => x.name === it.name)
   viewer.index = Math.max(0, i)
   viewer.open = true
+}
+async function shareBatch() {
+  const list = selItems.value
+  if (!list.length) return
+  try {
+    const root = user.value?.rootDir || ('users/' + (user.value?.username || ''))
+    const prefix = path.value ? path.value + '/' : ''
+    const items = list.map(i => ({
+      path: root + '/' + prefix + i.name,
+      name: i.name,
+      dir: !!i.dir
+    }))
+    const r = await api.batchShare(items)
+    const url = location.origin + '/#' + r.share
+    const ok = await copyText(url)
+    if (ok) {
+      say('已复制分享链接 · ' + r.count + ' 项')
+    } else {
+      linkValue.value = url
+      linkOpen.value = true
+      say('浏览器拦截了复制，请手动复制')
+    }
+  } catch (e) {
+    say('生成批量分享失败：' + e.message)
+  }
 }
 async function shareFile(it) {
   try {

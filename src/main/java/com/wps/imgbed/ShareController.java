@@ -28,19 +28,28 @@ public class ShareController {
 
     private final WpsClient wps;
     private final ImageService svc;
+    private final ShareBundle bundle;
+    private final com.fasterxml.jackson.databind.ObjectMapper json =
+            new com.fasterxml.jackson.databind.ObjectMapper();
 
     @Value("${wps.view-token:wpan}")
     private String viewToken;
 
-    public ShareController(WpsClient wps, ImageService svc) {
+    public ShareController(WpsClient wps, ImageService svc, ShareBundle bundle) {
         this.wps = wps;
         this.svc = svc;
+        this.bundle = bundle;
     }
 
     @GetMapping("/api/share/info")
-    public Map<String, Object> info(@RequestParam("p") String path,
+    public Map<String, Object> info(@RequestParam(value = "p", required = false) String path,
                                     @RequestParam(value = "t", required = false) String t,
-                                    @RequestParam(value = "dir", required = false, defaultValue = "false") boolean forceDir) {
+                                    @RequestParam(value = "dir", required = false, defaultValue = "false") boolean forceDir,
+                                    @RequestParam(value = "c", required = false) String code) {
+        // 批量分享：用短码取打包内容，不需要 t（短码本身就是凭证）
+        if (code != null && !code.isBlank()) {
+            return bundlePayload(code);
+        }
         if (t == null || !t.equals(viewToken)) {
             throw new WpsException("分享链接已失效", 403);
         }
@@ -59,6 +68,103 @@ public class ShareController {
             return dirPayload(p, name, svc.list(p));
         }
         return filePayload(p, name);
+    }
+
+    /* ---------------- 批量分享 ---------------- */
+
+    /** 把选中的若干项打包成短码，返回分享链接 */
+    @org.springframework.web.bind.annotation.PostMapping("/api/share/batch")
+    public Map<String, Object> createBatch(
+            @org.springframework.web.bind.annotation.RequestBody Map<String, Object> body,
+            jakarta.servlet.http.HttpServletRequest req) {
+        Object rawItems = body.get("items");
+        if (!(rawItems instanceof java.util.List<?> items) || items.isEmpty()) {
+            throw new WpsException("没有选中任何东西", 400);
+        }
+        if (items.size() > 200) {
+            throw new WpsException("一次最多分享 200 项", 400);
+        }
+
+        java.util.List<Map<String, Object>> clean = new java.util.ArrayList<>();
+        for (Object o : items) {
+            if (!(o instanceof Map<?, ?> m)) continue;
+            String p = m.get("path") == null ? "" : String.valueOf(m.get("path")).replace('\\', '/').trim();
+            String n = m.get("name") == null ? "" : String.valueOf(m.get("name")).trim();
+            if (p.isEmpty() || n.isEmpty() || p.contains("..") || !p.startsWith("users/")) continue;
+            Map<String, Object> e = new LinkedHashMap<>();
+            e.put("path", p);
+            e.put("name", n);
+            e.put("dir", Boolean.TRUE.equals(m.get("dir")) || "true".equals(String.valueOf(m.get("dir"))));
+            clean.add(e);
+        }
+        if (clean.isEmpty()) throw new WpsException("没有有效的分享项", 400);
+
+        String code;
+        try {
+            code = bundle.save(json.writeValueAsString(clean));
+        } catch (Exception e) {
+            throw new WpsException("打包失败：" + e.getMessage(), 500);
+        }
+
+        Map<String, Object> r = new LinkedHashMap<>();
+        r.put("ok", true);
+        r.put("code", code);
+        r.put("count", clean.size());
+        r.put("share", "/share?c=" + code);
+        return r;
+    }
+
+    /** 按短码读批量分享 */
+    private Map<String, Object> bundlePayload(String code) {
+        String payload = bundle.load(code);
+        if (payload == null) throw new WpsException("分享链接已失效或不存在", 404);
+
+        java.util.List<Map<String, Object>> src;
+        try {
+            src = json.readValue(payload, new com.fasterxml.jackson.core.type.TypeReference<
+                    java.util.List<Map<String, Object>>>() {});
+        } catch (Exception e) {
+            throw new WpsException("分享内容已损坏", 500);
+        }
+
+        java.util.List<Map<String, Object>> items = new ArrayList<>();
+        long imgCount = 0;
+        for (Map<String, Object> e : src) {
+            String p = String.valueOf(e.get("path"));
+            String n = String.valueOf(e.get("name"));
+            boolean isDir = Boolean.TRUE.equals(e.get("dir"));
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("name", n);
+            m.put("path", p);
+            m.put("dir", isDir);
+            if (isDir) {
+                m.put("href", "/share?p=" + p + "&t=" + viewToken);
+            } else {
+                String ext = extOf(n);
+                boolean img = isImage(ext);
+                if (img) imgCount++;
+                m.put("ext", ext);
+                m.put("image", img);
+                m.put("view", "/view/" + p + "?t=" + viewToken);
+            }
+            items.add(m);
+        }
+        // 图片在前，文件其次，文件夹最后
+        items.sort((a, b) -> {
+            int ra = Boolean.TRUE.equals(a.get("image")) ? 0 : (Boolean.TRUE.equals(a.get("dir")) ? 2 : 1);
+            int rb = Boolean.TRUE.equals(b.get("image")) ? 0 : (Boolean.TRUE.equals(b.get("dir")) ? 2 : 1);
+            return Integer.compare(ra, rb);
+        });
+
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("ok", true);
+        m.put("type", "bundle");
+        m.put("code", code);
+        m.put("count", items.size());
+        m.put("imageCount", imgCount);
+        m.put("items", items);
+        m.put("share", "/share?c=" + code);
+        return m;
     }
 
     /* ---------------- 文件夹 ---------------- */
