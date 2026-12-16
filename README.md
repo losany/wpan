@@ -6,6 +6,8 @@
 
 **把 WPS 云空间变成你自己的图床**
 
+**Self-hosted image host on WPS Cloud Drive (KDocs) — turn your free WPS 网盘 into S3-like object storage. No OSS, no CDN bill.**
+
 <sub>**V1.0** · 首个正式版本</sub>
 
 不用买对象存储 · 单 jar 部署 · 玻璃拟态界面
