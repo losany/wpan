@@ -293,6 +293,7 @@ public class AdminController {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("corp", wps.corpUsage());
         m.put("personal", wps.personalSpace());
+        m.put("org", wps.orgSpace());
         m.put("projectUsed", users.sumUsed());
         m.put("userCount", users.countAll());
         m.put("quotaSum", users.sumQuota());

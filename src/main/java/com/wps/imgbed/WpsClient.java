@@ -601,6 +601,38 @@ public class WpsClient {
         return "";
     }
 
+    /** 学校/企业空间容量（真实总池）：{companyName, serviceName, spaceTotal, spaceUsed, spaceUsedPercent} */
+    public java.util.Map<String, Object> orgSpace() {
+        java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+        String cid = corpId();
+        if (cid.isEmpty()) { m.put("error", "拿不到 corpid"); return m; }
+        try {
+            HttpResponse<byte[]> r = send("GET",
+                    "https://plussvr.kdocs.cn/compose/v1/u/companies/batch/service-space?comp_ids=" + cid + "&fields=comp_category,store_info",
+                    null, null, true);
+            if (r.statusCode() < 400) {
+                JsonNode info = M.readTree(r.body()).path("info");
+                if (info.isArray() && info.size() > 0) {
+                    JsonNode c = info.get(0);
+                    m.put("companyName", c.path("company_name").asText(""));
+                    m.put("serviceName", c.path("service_desc").asText(""));
+                    m.put("spaceTotal", c.path("space_total").asLong(0));
+                    m.put("spaceUsed", c.path("space_used").asLong(0));
+                    m.put("spaceUsedPercent", c.path("space_used_percentage").asText(""));
+                    m.put("userTotal", c.path("user_total").asLong(0));
+                    m.put("userLimit", c.path("user_limit").asLong(0));
+                } else {
+                    m.put("error", "公司信息为空");
+                }
+            } else {
+                m.put("error", "HTTP " + r.statusCode());
+            }
+        } catch (Exception e) {
+            m.put("error", String.valueOf(e.getMessage()));
+        }
+        return m;
+    }
+
     /** 企业总量：{quota:-1 表示无限, usage} */
     public java.util.Map<String, Object> corpUsage() {
         java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();

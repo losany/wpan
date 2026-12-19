@@ -34,13 +34,14 @@
             <circle cx="18" cy="18" r="15" fill="none" :stroke="'var(--cb-well)'" stroke-width="4" />
             <circle
               cx="18" cy="18" r="15" fill="none" stroke-width="4" stroke-linecap="round"
-              :stroke="q.unlimited ? 'var(--cb-c3)' : (q.percent > 90 ? 'var(--cb-down)' : 'var(--cb-primary)')"
+              :stroke="ringColor"
               :stroke-dasharray="ringDash" transform="rotate(-90 18 18)"
             />
           </svg>
           <span class="qtext">
-            <b>{{ q.unlimited ? '无限制' : q.percent + '%' }}</b>
-            <small>{{ fmtSize(q.usedBytes) }}<template v-if="!q.unlimited"> / {{ fmtSize(q.quotaBytes) }}</template></small>
+            <b>{{ wpsQuota ? fmtSize(wpsQuota.total) : (q.unlimited ? '无限制' : q.percent + '%') }}</b>
+            <small v-if="wpsQuota">{{ wpsQuota.label }} · 已用 {{ fmtSize(wpsQuota.used) }}</small>
+            <small v-else>{{ fmtSize(q.usedBytes) }}<template v-if="!q.unlimited"> / {{ fmtSize(q.quotaBytes) }}</template></small>
           </span>
         </div>
 
@@ -720,6 +721,18 @@ const allUsers = ref([])
 const otherUsers = computed(() => allUsers.value.filter((u) => String(u.username) !== String(user.value?.username || '')))
 const items = ref([])
 const q = reactive({ quotaBytes: 0, usedBytes: 0, freeBytes: 0, percent: 0, unlimited: false })
+const wpsCap = ref(null)
+const wpsQuota = computed(() => {
+  const cap = wpsCap.value
+  if (!isAdmin.value || asUser.value || !cap) return null
+  const o = cap.org
+  if (o && o.spaceTotal) return { total: o.spaceTotal, used: o.spaceUsed || 0, label: '学校空间' }
+  const p = cap.personal
+  if (p && p.total) return { total: p.total, used: p.used || 0, label: 'WPS账号' }
+  return null
+})
+const ringPct = computed(() => wpsQuota.value ? Math.min(100, (wpsQuota.value.used || 0) * 100 / wpsQuota.value.total) : (q.unlimited ? 0 : Math.max(0, Math.min(100, q.percent || 0))))
+const ringColor = computed(() => ringPct.value > 90 ? 'var(--cb-down)' : 'var(--cb-primary)')
 const wps = reactive({ alive: true, reason: '' })
 const path = ref('')
 const folderTarget = ref('')
@@ -743,8 +756,7 @@ const biggest = computed(() => {
   return files.reduce((a, b) => ((b.size || 0) > (a.size || 0) ? b : a), files[0])
 })
 const ringDash = computed(() => {
-  if (q.unlimited) return '94 100'
-  const p = Math.max(0, Math.min(100, q.percent || 0))
+  const p = ringPct.value
   return (p * 0.94).toFixed(1) + ' ' + (94 - p * 0.94).toFixed(1)
 })
 const miniRing = computed(() => {
@@ -940,6 +952,10 @@ async function loadUsers() {
     const r = await api.adminUsers('', 0, 200)
     allUsers.value = r.items || []
   } catch (e) { /* 忽略 */ }
+}
+async function loadWpsCap() {
+  if (!isAdmin.value) return
+  try { wpsCap.value = await api.adminCapacity() } catch (e) { /* 忽略 */ }
 }
 const navDir = ref('fwd')
 const chartsKey = ref(0)
@@ -1542,7 +1558,7 @@ async function doRename() {
   }
 }
 
-onMounted(() => { load(); loadWps(); loadUsers() })
+onMounted(() => { load(); loadWps(); loadUsers(); loadWpsCap() })
 watch(dataKey, () => playCharts())
 </script>
 
