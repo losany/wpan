@@ -612,6 +612,48 @@ done
 
 ---
 
+## MCP
+
+WPan 自带零依赖的 MCP 服务（`mcp/wpan_mcp.py`，仅 Python 3 标准库），让 Claude Desktop / Cursor / Cherry Studio 等 MCP 客户端里的 AI 直接上传图片、列目录、取链接、删文件。完整说明见 [mcp/README.md](mcp/README.md)。
+
+### 工具
+
+`wpan_upload_file`（传本地文件）、`wpan_upload_base64`（传 base64 / data URI）、`wpan_list`、`wpan_link`、`wpan_delete`、`wpan_quota`、`wpan_whoami`。
+
+### 客户端配置
+
+```json
+{
+  "mcpServers": {
+    "wpan": {
+      "command": "python3",
+      "args": ["/absolute/path/to/wpan_mcp.py"],
+      "env": {
+        "WPAN_BASE_URL": "https://wpan.example.com",
+        "WPAN_API_KEY": "sk_xxx"
+      }
+    }
+  }
+}
+```
+
+### 让 AI 自动安装（复制下面整段发给 AI）
+
+```text
+请帮我在本机安装并配置 WPan 图床的 MCP 服务（stdio 模式）：
+1. 下载 mcp/wpan_mcp.py（GitHub 仓库 losany/wpan 的 main 分支；本地已有仓库则直接复制）到 ~/.wpan-mcp/wpan_mcp.py（Windows：%USERPROFILE%\.wpan-mcp\wpan_mcp.py）。
+2. 需要 Python 3.8+，脚本只用标准库，不需要 pip 安装。
+3. 环境变量：WPAN_BASE_URL（WPan 地址，如 https://wpan.example.com）、WPAN_API_KEY（WPan 后台创建的 API Key，sk_ 开头）。我还没给就先问我。
+4. 把下面这段合并进我的 MCP 客户端配置（Claude Desktop 的 claude_desktop_config.json / Cursor 的 .cursor/mcp.json / 其它客户端 mcpServers）：
+   {"mcpServers":{"wpan":{"command":"python3","args":["~/.wpan-mcp/wpan_mcp.py"],"env":{"WPAN_BASE_URL":"https://wpan.example.com","WPAN_API_KEY":"sk_xxx"}}}}
+5. 重启客户端，tools/list 应出现 wpan_upload_file、wpan_upload_base64、wpan_list、wpan_link、wpan_delete、wpan_quota、wpan_whoami。
+6. 调 wpan_whoami 验证连通；失败就运行 python3 ~/.wpan-mcp/wpan_mcp.py 看 stderr 并帮我修。
+```
+
+发送前把 `WPAN_BASE_URL` / `WPAN_API_KEY` 换成真实值；不要把真实 Key 提交进公开仓库或截图。
+
+---
+
 ## 演示
 
 操作演示（实时录制，未剪辑）：进入文件夹 → 多选 → 右键菜单 → 取消 → 打开大图。
