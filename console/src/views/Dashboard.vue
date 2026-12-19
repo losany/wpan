@@ -726,9 +726,9 @@ const wpsQuota = computed(() => {
   const cap = wpsCap.value
   if (!isAdmin.value || asUser.value || !cap) return null
   const o = cap.org
-  if (o && o.spaceTotal) return { total: o.spaceTotal, used: o.spaceUsed || 0, label: '学校空间' }
+  if (o && o.spaceTotal) return { total: o.spaceTotal, used: o.spaceUsed || 0, label: o.category === 'education' ? '学校空间' : '企业空间' }
   const p = cap.personal
-  if (p && p.total) return { total: p.total, used: p.used || 0, label: 'WPS账号' }
+  if (p && p.total) return { total: p.total, used: p.used || 0, label: '个人空间' }
   return null
 })
 const ringPct = computed(() => wpsQuota.value ? Math.min(100, (wpsQuota.value.used || 0) * 100 / wpsQuota.value.total) : (q.unlimited ? 0 : Math.max(0, Math.min(100, q.percent || 0))))

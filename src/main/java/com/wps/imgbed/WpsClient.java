@@ -614,6 +614,7 @@ public class WpsClient {
                 JsonNode info = M.readTree(r.body()).path("info");
                 if (info.isArray() && info.size() > 0) {
                     JsonNode c = info.get(0);
+                    m.put("category", c.path("comp_category").asText(""));
                     m.put("companyName", c.path("company_name").asText(""));
                     m.put("serviceName", c.path("service_desc").asText(""));
                     m.put("spaceTotal", c.path("space_total").asLong(0));
