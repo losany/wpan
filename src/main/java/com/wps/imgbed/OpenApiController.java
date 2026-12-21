@@ -20,10 +20,12 @@ public class OpenApiController {
     private final WpsClient wps;
     private final AuditService audit;
     private final SettingService settings;
+    private final FileIndexService index;
 
     public OpenApiController(ApiKeyService keys, AuthService auth, JwtUtil jwt,
                              UserMapper users, ImageService svc, WpsClient wps,
-                             AuditService audit, SettingService settings) {
+                             AuditService audit, SettingService settings,
+                             FileIndexService index) {
         this.keys = keys;
         this.auth = auth;
         this.jwt = jwt;
@@ -32,6 +34,7 @@ public class OpenApiController {
         this.wps = wps;
         this.audit = audit;
         this.settings = settings;
+        this.index = index;
     }
 
     /* ---------- 鉴权 ---------- */
@@ -204,9 +207,11 @@ public class OpenApiController {
         if (!isAdmin(u) && u.getUsedBytes() + delta > u.getQuotaBytes()) {
             throw new WpsException("空间不足", 413);
         }
+        name = name.replaceAll(".*[/\\\\]", "");
         Map<String, Object> r = svc.upload(userPath(u, path), name, data);
         if (delta > 0) users.addUsed(u.getId(), delta);
         else if (delta < 0) users.addUsed(u.getId(), delta);
+        index.upsert(u.getId(), path, name, false, data.length, System.currentTimeMillis() / 1000.0);
 
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("ok", true);
@@ -224,6 +229,7 @@ public class OpenApiController {
         long size = svc.sizeOf(userPath(u, path), name);
         svc.remove(userPath(u, path), name);
         if (size > 0) users.addUsed(u.getId(), -size);
+        index.remove(u.getId(), path, name);
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("ok", true);
         m.put("freed", size);

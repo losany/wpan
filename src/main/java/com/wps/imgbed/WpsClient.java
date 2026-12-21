@@ -59,6 +59,13 @@ public class WpsClient {
     /** path -> fileId 缓存（不含文件内容） */
     private final Map<String, FileItem> idCache = new ConcurrentHashMap<>();
 
+    /** 按父目录串行化 listDir / findChild，避免大目录被并发重复翻页（2271 个条目 = 46 页） */
+    private final Map<String, Object> dirLocks = new ConcurrentHashMap<>();
+
+    /** 父目录最后一次完整 listDir 的时间，for findChild 未命中时避免短时间内反复列目录 */
+    private final Map<String, Long> dirListedAt = new ConcurrentHashMap<>();
+    private static final long FIND_CHILD_FRESH_MS = 3000L;
+
     public WpsClient(WpsProperties props) {
         this.props = props;
         this.http = HttpClient.newBuilder()
@@ -103,7 +110,7 @@ public class WpsClient {
                     else if (v.isObject() && v.has("url")) ops.put(e.getKey(), v.get("url").asText());
                 });
             }
-            idCache.clear();
+            // 保留 idCache：profile 重载时文件 id 不会变化，大目录重列一次要几十页
             if (groupId == null || groupId.isBlank()) {
                 groupId = props.getGroupId();
             }
@@ -153,8 +160,10 @@ public class WpsClient {
                 log.info("WPS 鉴权已恢复");
             }
             return resp;
-        } catch (IOException | InterruptedException e) {
+        } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
+            throw new WpsException("请求被中断 " + method + " " + url, 502);
+        } catch (IOException e) {
             throw new WpsException("请求失败 " + method + " " + url + " : " + e.getMessage(), 502);
         }
     }
@@ -278,6 +287,14 @@ public class WpsClient {
     /* ---------------- 列表 ---------------- */
 
     public List<FileItem> listDir(String parentId) {
+        String pid = parentId == null ? "0" : parentId;
+        Object lock = dirLocks.computeIfAbsent(pid, k -> new Object());
+        synchronized (lock) {
+            return listDir0(pid);
+        }
+    }
+
+    private List<FileItem> listDir0(String parentId) {
         List<FileItem> out = new ArrayList<>();
         int offset = 0, pageSize = 50;
         String tpl = ops.get("list");
@@ -286,7 +303,24 @@ public class WpsClient {
             String url = render("list", parentId, null, null)
                     .replace("offset=0", "offset=" + offset)
                     .replace("count=50", "count=" + pageSize);
-            HttpResponse<byte[]> r = send("GET", url, null, null, true);
+            HttpResponse<byte[]> r = null;
+            WpsException lastErr = null;
+            for (int attempt = 0; attempt < 3; attempt++) {
+                try {
+                    r = send("GET", url, null, null, true);
+                    lastErr = null;
+                    break;
+                } catch (WpsException e) {
+                    lastErr = e;
+                    if (attempt < 2) {
+                        try { Thread.sleep(400L * (attempt + 1)); } catch (InterruptedException ie) {
+                            Thread.currentThread().interrupt();
+                            throw e;
+                        }
+                    }
+                }
+            }
+            if (lastErr != null) throw lastErr;
             if (r.statusCode() >= 400) {
                 throw new WpsException("list 失败 HTTP " + r.statusCode() + ": "
                         + snippet(r.body()), r.statusCode());
@@ -301,6 +335,7 @@ public class WpsClient {
                 idCache.put(parentId + "/" + it.name(), it);
             }
         }
+        dirListedAt.put(parentId, System.currentTimeMillis());
         return out;
     }
 
@@ -439,12 +474,21 @@ public class WpsClient {
     }
 
     public FileItem findChild(String parentId, String name) {
-        FileItem cached = idCache.get(parentId + "/" + name);
+        String pid = parentId == null ? "0" : parentId;
+        String key = pid + "/" + name;
+        FileItem cached = idCache.get(key);
         if (cached != null) return cached;
-        for (FileItem it : listDir(parentId)) {
-            if (it.name().equals(name)) return it;
+        Object lock = dirLocks.computeIfAbsent(pid, k -> new Object());
+        synchronized (lock) {
+            cached = idCache.get(key);
+            if (cached != null) return cached;
+            Long listedAt = dirListedAt.get(pid);
+            if (listedAt != null && System.currentTimeMillis() - listedAt < FIND_CHILD_FRESH_MS) return null;
+            for (FileItem it : listDir(pid)) {
+                if (it.name().equals(name)) return it;
+            }
+            return null;
         }
-        return null;
     }
 
     public String resolve(String path, boolean create) {

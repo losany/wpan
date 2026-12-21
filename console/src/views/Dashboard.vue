@@ -85,7 +85,7 @@
           <article class="cb-tile cb-sky kpi cb-land" style="animation-delay: .04s">
             <h2>文件</h2>
             <p class="bignum"><Count :value="fileCount" :duration="1200" :delay="160" /></p>
-            <p class="ksub">{{ dirCount }} 个文件夹 · 当前目录 {{ totalCount }} 项</p>
+            <p class="ksub">{{ dirCount }} 个文件夹 · {{ view === 'recent' ? '共' : '当前目录' }} {{ totalCount }} 项</p>
             <span class="minibars" aria-hidden="true">
               <i v-for="(v, i) in catMini" :key="'mb' + chartsKey + '-' + i" :style="{ '--h': v + '%', animationDelay: (i * 55) + 'ms' }"></i>
             </span>
@@ -168,7 +168,7 @@
                 </svg>
                 <div class="donutcenter">
                   <b>{{ fmtSize(donutTotal || q.usedBytes) }}</b>
-                  <small>当前目录</small>
+                  <small>{{ view === 'recent' ? '总计' : '当前目录' }}</small>
                 </div>
               </div>
               <ul class="legend">
@@ -662,6 +662,12 @@ const subtitle = computed(() => view.value === 'recent'
   ? '按修改时间排序的最新文件'
   : (asUser.value ? '以管理员视角浏览其他用户的空间' : '云端直连 · 上传、预览、直链'))
 
+function itemDir(it) {
+  if (view.value === 'recent') return it.parent || ''
+  return path.value || ''
+}
+const selKey = (it) => it.path || it.name
+
 /* 分类 */
 const CATS = [
   { id: 'all', name: '全部', ext: [] },
@@ -685,7 +691,7 @@ function isImage(name) { return IMG_EXT.includes(extOf(name)) }
 function isOffice(name) { return OFFICE_EXT.includes(extOf(name)) }
 /** 跳到在线编辑页：把当前目录和文件名透传过去 */
 function openOffice(it) {
-  router.push({ path: '/office', query: { path: path.value || '', name: it.name } })
+  router.push({ path: '/office', query: { path: itemDir(it), name: it.name } })
 }
 function extLabel(name) {
   const e = extOf(name)
@@ -702,7 +708,14 @@ function inCat(it, id) {
   const c = CATS.find(x => x.id === id)
   return !!c && c.ext.includes(e)
 }
-function catCount(id) { return items.value.filter(it => inCat(it, id)).length }
+function catCount(id) {
+  if (view.value === 'recent' && recentStats.value) {
+    const st = recentStats.value
+    if (id === 'all') return st.fileCount || 0
+    return (st.catCounts && st.catCounts[id]) || 0
+  }
+  return items.value.filter(it => inCat(it, id)).length
+}
 
 const shown = computed(() => {
   if (cat.value === 'all') return items.value
@@ -721,6 +734,7 @@ const allUsers = ref([])
 const otherUsers = computed(() => allUsers.value.filter((u) => String(u.username) !== String(user.value?.username || '')))
 const items = ref([])
 const q = reactive({ quotaBytes: 0, usedBytes: 0, freeBytes: 0, percent: 0, unlimited: false })
+const recentStats = ref(null)
 const wpsCap = ref(null)
 const wpsQuota = computed(() => {
   const cap = wpsCap.value
@@ -747,10 +761,14 @@ const toast = ref('')
 const fi = ref(null)
 
 const segments = computed(() => (path.value ? path.value.split('/').filter(Boolean) : []))
-const totalCount = computed(() => items.value.length)
-const fileCount = computed(() => items.value.filter(i => !i.dir).length)
-const dirCount = computed(() => items.value.filter(i => i.dir).length)
+const isRecent = computed(() => view.value === 'recent' && !!recentStats.value)
+const totalCount = computed(() => isRecent.value
+  ? (recentStats.value.fileCount || 0)
+  : items.value.length)
+const fileCount = computed(() => isRecent.value ? (recentStats.value.fileCount || 0) : items.value.filter(i => !i.dir).length)
+const dirCount = computed(() => isRecent.value ? (recentStats.value.dirCount || 0) : items.value.filter(i => i.dir).length)
 const biggest = computed(() => {
+  if (isRecent.value) return recentStats.value.biggest || null
   const files = items.value.filter(i => !i.dir)
   if (!files.length) return null
   return files.reduce((a, b) => ((b.size || 0) > (a.size || 0) ? b : a), files[0])
@@ -769,9 +787,12 @@ const monthStart = computed(() => {
   return new Date(d.getFullYear(), d.getMonth(), 1).getTime() / 1000
 })
 const monthItems = computed(() => items.value.filter(i => !i.dir && i.mtime >= monthStart.value))
-const monthCount = computed(() => monthItems.value.length)
-const monthSize = computed(() => fmtSize(monthItems.value.reduce((s, i) => s + (i.size || 0), 0)))
+const monthCount = computed(() => isRecent.value ? (recentStats.value.monthCount || 0) : monthItems.value.length)
+const monthSize = computed(() => isRecent.value
+  ? fmtSize(recentStats.value.monthSize || 0)
+  : fmtSize(monthItems.value.reduce((s, i) => s + (i.size || 0), 0)))
 const recent30 = computed(() => {
+  if (isRecent.value) return recentStats.value.recent30 || 0
   const cut = Date.now() / 1000 - 30 * 86400
   return items.value.filter(i => !i.dir && i.mtime >= cut).length
 })
@@ -814,6 +835,14 @@ const months = computed(() => {
   }
   const idx = {}
   arr.forEach((m, i) => { idx[m.key] = i })
+  if (isRecent.value && recentStats.value.months) {
+    const mm = recentStats.value.months
+    arr.forEach(it => {
+      const v = mm[it.key]
+      if (v) { it.count = v.count || 0; it.size = v.size || 0 }
+    })
+    return arr
+  }
   items.value.forEach(it => {
     if (!it.mtime) return
     const d = new Date(it.mtime * 1000)
@@ -834,6 +863,18 @@ function barH(m) {
 
 /* 存储构成 */
 const donutSegs = computed(() => {
+  if (isRecent.value && recentStats.value.types) {
+    const t = recentStats.value.types
+    const list = CATS.filter(c => c.id !== 'all').map(c => ({ id: c.id, name: c.name, value: t[c.id] || 0 })).filter(x => x.value > 0)
+    const total = list.reduce((s, x) => s + x.value, 0) || 1
+    let acc = 0
+    return list.map(x => {
+      const len = (x.value / total) * 100
+      const seg = { ...x, len, start: acc, pct: Math.round(len) }
+      acc += len
+      return seg
+    })
+  }
   const agg = {}
   items.value.filter(i => !i.dir && i.size).forEach(i => {
     const id = CATS.find(c => c.id !== 'all' && c.id !== 'other' && c.ext.includes(extOf(i.name)))?.id || 'other'
@@ -850,7 +891,7 @@ const donutSegs = computed(() => {
   })
 })
 
-const donutTotal = computed(() => donutSegs.value.reduce((s, x) => s + x.value, 0))
+const donutTotal = computed(() => isRecent.value ? (recentStats.value.totalSize || 0) : donutSegs.value.reduce((s, x) => s + x.value, 0))
 
 /* ── 玻璃文件夹 ────────────────────────────────────────────── */
 const openFolder = ref('')
@@ -923,12 +964,16 @@ async function load(silent) {
   if (!silent) loading.value = true
   if (!silent) error.value = ''
   try {
-    const r = await api.list(path.value, asUser.value || undefined)
-    let list = r.items || []
+    let r
     if (view.value === 'recent') {
-      list = list.filter(x => !x.dir).sort((a, b) => (b.mtime || 0) - (a.mtime || 0)).slice(0, 30)
+      r = await api.recent(30, asUser.value || undefined)
+      items.value = r.items || []
+      recentStats.value = r.stats || null
+    } else {
+      r = await api.list(path.value, asUser.value || undefined)
+      items.value = r.items || []
+      recentStats.value = null
     }
-    items.value = list
     if (r.quota) Object.assign(q, r.quota)
     return true
   } catch (e) {
@@ -1050,7 +1095,7 @@ async function doDelete() {
   if (!it || delBusy.value) return
   delBusy.value = true
   try {
-    const r = await api.remove(path.value, it.name, asUser.value || undefined)
+    const r = await api.remove(itemDir(it), it.name, asUser.value || undefined)
     if (r.quota) Object.assign(q, r.quota)
     delTarget.value = null
     say('已删除「' + it.name + '」')
@@ -1170,31 +1215,31 @@ const batchBusy = ref(false)
 const selCount = computed(() => selected.value.size)
 const selItems = computed(() => {
   const set = selected.value
-  return items.value.filter((i) => set.has(i.name))
+  return items.value.filter((i) => set.has(selKey(i)))
 })
 
-function isSel(it) { return selected.value.has(it.name) }
+function isSel(it) { return selected.value.has(selKey(it)) }
 
 function toggleSelect(it, range) {
   const s = new Set(selected.value)
   if (range && lastSelPath.value) {
     const list = fileItems.value
-    const a = list.findIndex((x) => x.name === lastSelPath.value)
-    const b = list.findIndex((x) => x.name === it.name)
+    const a = list.findIndex((x) => selKey(x) === lastSelPath.value)
+    const b = list.findIndex((x) => selKey(x) === selKey(it))
     if (a >= 0 && b >= 0) {
-      for (let m = Math.min(a, b); m <= Math.max(a, b); m++) s.add(list[m].name)
+      for (let m = Math.min(a, b); m <= Math.max(a, b); m++) s.add(selKey(list[m]))
       selected.value = s
       return
     }
   }
-  if (s.has(it.name)) s.delete(it.name)
-  else s.add(it.name)
+  if (s.has(selKey(it))) s.delete(selKey(it))
+  else s.add(selKey(it))
   selected.value = s
-  lastSelPath.value = it.name
+  lastSelPath.value = selKey(it)
 }
 
 function clearSel() { selected.value = new Set(); lastSelPath.value = '' }
-function selectAll() { selected.value = new Set(shown.value.map((i) => i.name)) }
+function selectAll() { selected.value = new Set(shown.value.map(selKey)) }
 
 /* 有选中时点封面 = 切换选中；没有选中时点图片 = 看大图 */
 function onCoverClick(it, ev) {
@@ -1207,7 +1252,7 @@ function onCoverClick(it, ev) {
 
 /* 拖拽到文件夹 */
 function selDragStart(it, ev) {
-  if (!isSel(it)) selected.value = new Set([it.path])
+  if (!isSel(it)) selected.value = new Set([selKey(it)])
   cardDragging.value = true
   ev.dataTransfer.effectAllowed = 'move'
   try { ev.dataTransfer.setData('text/plain', it.path) } catch (e) { /* 忽略 */ }
@@ -1217,9 +1262,9 @@ function selDragOver(name) { dropTarget.value = name }
 function selDragLeave(name) { if (dropTarget.value === name) dropTarget.value = '' }
 async function selDropTo(folderName) {
   dropTarget.value = ''
-  const names = selItems.value.map((i) => i.name)
-  if (!names.length) return
-  await moveNames(names, childPath(folderName))
+  const list = selItems.value
+  if (!list.length) return
+  await moveSelected(list, childPath(folderName))
 }
 
 /* 移动到…（面板里选目标） */
@@ -1328,26 +1373,35 @@ async function openMove() {
 }
 async function doMoveTo(toPath) {
   moveOpen.value = false
-  const names = [...selected.value]
-  if (!names.length) return
-  await moveNames(names, toPath)
+  const list = selItems.value
+  if (!list.length) return
+  await moveSelected(list, toPath)
 }
 
-async function moveNames(names, toPath) {
+async function moveSelected(list, toPath) {
   batchBusy.value = true
   try {
-    const r = await api.move(path.value, names, toPath, asUser.value || undefined)
+    const groups = new Map()
+    for (const it of list) {
+      const d = itemDir(it)
+      if (!groups.has(d)) groups.set(d, [])
+      groups.get(d).push(it.name)
+    }
+    let moved = 0, failed = 0, missing = 0
+    for (const [from, names] of groups) {
+      const r = await api.move(from, names, toPath, asUser.value || undefined)
+      moved += r.moved || 0
+      failed += (r.failed || []).length
+      missing += (r.missing || []).length
+    }
     const tgt = toPath || '根目录'
-    if (r.moved) say('已移动 ' + r.moved + ' 项到「' + tgt + '」')
-    else if (r.failed && r.failed.length) say('移动失败：' + r.failed.length + ' 项')
-    if (r.missing && r.missing.length) say('有 ' + r.missing.length + ' 项已不存在')
+    if (moved) say('已移动 ' + moved + ' 项到「' + tgt + '」')
+    else if (failed) say('移动失败：' + failed + ' 项')
+    if (missing) say('有 ' + missing + ' 项已不存在')
     clearSel()
-    /* 直接从本地列表摘掉，不整页重载（重载会让所有缩略图重绘，看起来像"刷新"） */
-    const gone = new Set(names.map((n) => String(n).trim()))
-    const beforeLen = items.value.length
-    items.value = items.value.filter((i) => !gone.has(String(i.name).trim()))
-    /* 再静默核对一次服务端真值：只换数据，不重建卡片、不重载缩略图 */
-    setTimeout(() => load(true), 1500)  // WPS 批量任务是异步的，等它落地再核对
+    const keys = new Set(list.map(selKey))
+    items.value = items.value.filter((i) => !keys.has(selKey(i)))
+    setTimeout(() => load(true), 1500)
     Object.keys(folderFiles).forEach((k) => { delete folderFiles[k] })
     const tgtName = String(toPath || '').split('/').filter(Boolean).pop()
     if (tgtName) {
@@ -1442,11 +1496,11 @@ async function batchDownload() {
 
 async function batchDelete() {
   batchBusy.value = true
-  const list = [...selected.value]
+  const list = selItems.value.slice()
   let ok = 0
   for (const it of list) {
     try {
-      const r = await api.remove(path.value, it.name, asUser.value || undefined)
+      const r = await api.remove(itemDir(it), it.name, asUser.value || undefined)
       if (r && r.quota) Object.assign(q, r.quota)
       ok++
     } catch (e) { /* 单个失败继续 */ }
@@ -1476,7 +1530,7 @@ async function shareBatch() {
     const root = user.value?.rootDir || ('users/' + (user.value?.username || ''))
     const prefix = path.value ? path.value + '/' : ''
     const items = list.map(i => ({
-      path: root + '/' + prefix + i.name,
+      path: view.value === 'recent' ? i.path : (root + '/' + prefix + i.name),
       name: i.name,
       dir: !!i.dir
     }))
@@ -1496,7 +1550,7 @@ async function shareBatch() {
 }
 async function shareFile(it) {
   try {
-    const r = await api.link(path.value || '', it.name, asUser.value || undefined)
+    const r = await api.link(itemDir(it), it.name, asUser.value || undefined)
     let rel = r.share || ('/share?p=' + encodeURIComponent(r.objectPath) + '&t=wpan')
     // 文件夹带上标记，后端就不用猜了
     if (r.dir) rel += '&dir=1'
@@ -1515,7 +1569,7 @@ async function shareFile(it) {
 }
 async function copyWps(it) {
   try {
-    const r = await api.link(path.value || '', it.name, asUser.value || undefined)
+    const r = await api.link(itemDir(it), it.name, asUser.value || undefined)
     const ok = await copyText(r.url)
     if (ok) {
       say('直链已复制 · ' + (r.objectPath || it.name))
@@ -1547,7 +1601,7 @@ async function doRename() {
   if (newName.value === renameTarget.value.name) { renameOpen.value = false; return }
   renaming.value = true
   try {
-    await api.rename(path.value, renameTarget.value.name, newName.value, asUser.value || undefined)
+    await api.rename(itemDir(renameTarget.value), renameTarget.value.name, newName.value, asUser.value || undefined)
     renameOpen.value = false
     say('已重命名')
     load()

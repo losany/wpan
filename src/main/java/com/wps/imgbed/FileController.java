@@ -29,10 +29,11 @@ public class FileController {
     private final UserMapper users;
     private final JdbcTemplate jdbc;
     private final WpsClient wps;
+    private final FileIndexService index;
 
     public FileController(AuthService auth, AuthController authCtl, JwtUtil jwt,
                           ImageService svc, WpsProperties props, UserMapper users,
-                          JdbcTemplate jdbc, WpsClient wps) {
+                          JdbcTemplate jdbc, WpsClient wps, FileIndexService index) {
         this.auth = auth;
         this.authCtl = authCtl;
         this.jwt = jwt;
@@ -41,6 +42,7 @@ public class FileController {
         this.users = users;
         this.jdbc = jdbc;
         this.wps = wps;
+        this.index = index;
     }
 
     /** 直接用 SQL 原子更新已用空间，避免 JPA detached 实体的坑 */
@@ -131,6 +133,7 @@ public class FileController {
         String newName = body.get("newName");
         if (name == null || name.isBlank()) throw new WpsException("缺少 name", 400);
         Map<String, Object> r = svc.rename(userPath(u, path), name, newName);
+        index.rename(u.getId(), path, name, newName);
         r.put("path", path);
         return r;
     }
@@ -152,6 +155,10 @@ public class FileController {
             names.add(s);
         }
         Map<String, Object> r = svc.move(userPath(u, from), names, userPath(u, to));
+        java.util.Set<String> bad = new java.util.HashSet<>();
+        if (r.get("missing") instanceof java.util.Collection<?> c) for (Object o : c) bad.add(String.valueOf(o));
+        if (r.get("failed") instanceof java.util.Collection<?> c) for (Object o : c) bad.add(String.valueOf(o));
+        for (String n : names) if (!bad.contains(n)) index.move(u.getId(), from, n, to);
         r.put("from", from);
         r.put("to", to);
         return r;
@@ -223,6 +230,7 @@ public class FileController {
 
         Map<String, Object> r = svc.upload(userPath(u, path), name, data);
         long newUsed = applyUsage(u.getId(), delta);
+        index.upsert(u.getId(), path, name, false, data.length, System.currentTimeMillis() / 1000.0);
         r.put("quota", quotaMap(u, newUsed));
         return r;
     }
@@ -237,6 +245,7 @@ public class FileController {
         if (name == null || name.isBlank()) throw new WpsException("缺少文件夹名", 400);
         if (name.contains("/") || name.contains("\\")) throw new WpsException("名称不能含斜杠", 400);
         svc.mkdir(userPath(u, path), name);
+        index.upsert(u.getId(), path, name, true, 0, System.currentTimeMillis() / 1000.0);
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("ok", true);
         m.put("name", name);
@@ -254,10 +263,52 @@ public class FileController {
         long size = svc.sizeOf(userPath(u, path), name);
         svc.remove(userPath(u, path), name);
         long newUsed = applyUsage(u.getId(), -size);
+        index.remove(u.getId(), path, name);
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("ok", true);
         m.put("freed", size);
         m.put("quota", quotaMap(u, newUsed));
+        return m;
+    }
+
+    /* ---------- 最近上传（全目录索引，见 FileIndexService） ---------- */
+
+    @GetMapping("/recent")
+    public Map<String, Object> recent(@RequestParam(value = "limit", defaultValue = "30") int limit,
+                                      @RequestParam(value = "asUser", required = false) String asUser,
+                                      HttpServletRequest req) {
+        User meUser = me(req);
+        User u = ownerOf(meUser, asUser);
+        int lim = Math.max(1, Math.min(200, limit));
+        if (index.isEmpty(u.getId()) && !index.isRunning(u.getId())) index.startReindex(u);
+        List<Map<String, Object>> items = index.recent(u, lim);
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("path", "");
+        m.put("owner", u.getUsername());
+        m.put("ownerRoot", u.getRootDir());
+        m.put("count", items.size());
+        m.put("items", items);
+        m.put("quota", quotaMap(u, dbUsed(u.getId())));
+        m.put("stats", index.stats(u));
+        m.put("indexing", index.isRunning(u.getId()));
+        return m;
+    }
+
+    @PostMapping("/reindex")
+    public Map<String, Object> reindex(@RequestParam(value = "asUser", required = false) String asUser,
+                                       HttpServletRequest req) {
+        User meUser = me(req);
+        if (!isAdminRole(meUser)) throw new WpsException("仅管理员", 403);
+        User u = ownerOf(meUser, asUser);
+        boolean started = index.startReindex(u);
+        long[] p = index.reindexProgress(u.getId());
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("ok", true);
+        m.put("started", started);
+        m.put("running", index.isRunning(u.getId()));
+        m.put("dirs", p[0]);
+        m.put("files", p[1]);
+        m.put("queue", p[2]);
         return m;
     }
 

@@ -756,6 +756,22 @@ flowchart TB
 
 </details>
 
+<details>
+<summary><b>「最近上传」为什么改成走索引</b></summary>
+
+「最近上传」之前只列当前目录（根目录），传到子目录里的文件（例如 HLS 切片的 `video/yhdm/<id>/seg_*.ts`）看不到，
+「本月新增 / 上传活动 / 存储构成」也跟着全为 0。
+
+现在后端把文件元数据写进 MySQL 的 `file_index` 表（上传、删除、改名、移动时增量更新；历史文件通过
+`POST /api/files/reindex` 跑一次后台遍历补录，可重复触发）。「最近上传」接口 `GET /api/files/recent?limit=30`
+直接查索引按 mtime 倒序返回最新 N 条，并聚合 12 个月统计与分类构成。
+
+同时修了大目录的上传超时：WPS 按目录逐页拉列表，`video/yhdm` 之类的目录有 2000+ 子目录，并发上传时
+同一目录会被重复翻页几十次。现在 `listDir / findChild` 按父目录串行化（single-flight），并在最近 3 秒内
+已完整列过的目录里对未命中直接返回，避免每个新文件都全量重列目录。
+
+</details>
+
 ## 常见问题
 
 <details>
