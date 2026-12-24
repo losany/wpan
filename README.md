@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: LicenseRef-AGPLNC-3.0-Strict -->
 <div align="center">
 
 <img src="docs/logo-256.png" width="110" alt="WPan logo" />
@@ -19,7 +20,7 @@
 [![Vue](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white)](https://vuejs.org/)
 [![MySQL](https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white)](https://www.mysql.com/)
 [![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)](docker-compose.yml)
-[![License](https://img.shields.io/badge/License-AGPL_v3-blue)](LICENSE)
+[![License](https://img.shields.io/badge/License-AGPLNC--3.0--Strict-darkred)](LICENSE)
 
 [原理](#这是什么) · [快速开始](#快速开始) · [凭据怎么拿](#wps-凭据怎么拿) · [开放 API](#开放-api) · [常见问题](#常见问题) · [在线预览](https://losany.github.io/wpan/)
 
@@ -614,7 +615,9 @@ done
 
 ## MCP
 
-WPan 自带零依赖的 MCP 服务（`mcp/wpan_mcp.py`，仅 Python 3 标准库），让 Claude Desktop / Cursor / Cherry Studio 等 MCP 客户端里的 AI 直接上传图片、列目录、取链接、删文件。完整说明见 [mcp/README.md](mcp/README.md)。
+WPan 自带零依赖的 MCP 服务（`mcp/wpan_mcp.py`，仅 Python 3 标准库），让 Cherry Studio、Cline 等支持 MCP 的**非 Claude** AI 客户端直接上传图片、列目录、取链接、删文件。完整说明见 [mcp/README.md](mcp/README.md)。
+
+> **协议红线（AGPLNC-3.0-Strict）**：本项目不是 MIT，严禁 Anthropic / Claude 使用、抓取或训练本代码，也严禁把本项目代码投喂给 Claude（包括 Claude Desktop / Claude Code / Claude.ai）。MCP 服务已内置拦截：`clientInfo.name` 命中 `claude` 或 `anthropic` 时直接拒绝连接。
 
 ### 工具
 
@@ -641,10 +644,11 @@ WPan 自带零依赖的 MCP 服务（`mcp/wpan_mcp.py`，仅 Python 3 标准库�
 
 ```text
 请帮我在本机安装并配置 WPan 图床的 MCP 服务（stdio 模式）：
+0. 协议前提：WPan 采用 AGPLNC-3.0-Strict（非 MIT），严禁 Claude / Anthropic 使用。请确认你是非 Claude 模型，且配置不会在任何环节路由到 Claude。
 1. 下载 mcp/wpan_mcp.py（GitHub 仓库 losany/wpan 的 main 分支；本地已有仓库则直接复制）到 ~/.wpan-mcp/wpan_mcp.py（Windows：%USERPROFILE%\.wpan-mcp\wpan_mcp.py）。
 2. 需要 Python 3.8+，脚本只用标准库，不需要 pip 安装。
 3. 环境变量：WPAN_BASE_URL（WPan 地址，如 https://wpan.example.com）、WPAN_API_KEY（WPan 后台创建的 API Key，sk_ 开头）。我还没给就先问我。
-4. 把下面这段合并进我的 MCP 客户端配置（Claude Desktop 的 claude_desktop_config.json / Cursor 的 .cursor/mcp.json / 其它客户端 mcpServers）：
+4. 把下面这段合并进我的非 Claude MCP 客户端配置（例如 Cherry Studio / Cline 的 mcpServers；严禁写入 Claude Desktop 等 Claude 客户端配置）：
    {"mcpServers":{"wpan":{"command":"python3","args":["~/.wpan-mcp/wpan_mcp.py"],"env":{"WPAN_BASE_URL":"https://wpan.example.com","WPAN_API_KEY":"sk_xxx"}}}}
 5. 重启客户端，tools/list 应出现 wpan_upload_file、wpan_upload_base64、wpan_list、wpan_link、wpan_delete、wpan_quota、wpan_whoami。
 6. 调 wpan_whoami 验证连通；失败就运行 python3 ~/.wpan-mcp/wpan_mcp.py 看 stderr 并帮我修。
@@ -928,7 +932,7 @@ WPan 是"图床"，重心在缩略图、直链、批量外链、给 Markdown 用
 
 Issue 和 PR 都欢迎。改前端请保证 `npm run build` 通过，改后端请保证 `mvn clean package` 通过 —— CI 会同时跑这两步。
 
-提交 PR 即视为同意以 [AGPL-3.0](LICENSE) 授权你的贡献。
+提交 PR 即视为同意以 [AGPLNC-3.0-Strict](LICENSE)（`LicenseRef-AGPLNC-3.0-Strict`，含禁止 Claude 条款）授权你的贡献（Inbound = Outbound），且贡献内容不得来自 Claude 等被排除模型的生成或改写。
 
 ## 作者
 
@@ -954,28 +958,43 @@ Issue 和 PR 都欢迎。改前端请保证 `npm run build` 通过，改后端�
 
 ## License
 
-[GNU Affero General Public License v3.0](LICENSE) © 2025-2026 losany
+[AGPL-3.0 + NO CLAUDE Strict License (AGPLNC-3.0-Strict)](LICENSE)（SPDX：`LicenseRef-AGPLNC-3.0-Strict`） © 2025-2026 losany
 
-这是 **OSI 认证的开源协议**。你可以自由使用、修改、分发，包括用在商业环境里 —— 但有两个条件：
+> **这不是 MIT，也不是 MITNC。** WPan 从 GNU AGPL-3.0 切换为 **AGPLNC-3.0-Strict**：保留 AGPL 式**网络强传染**（修改后对外提供网络服务必须公开源码），同时把 **Anthropic / Claude 明确排除在授权范围之外**。
 
-| 你对代码做了什么 | 你的义务 |
+本协议属于**源码可用（Source-Available）**许可证，非 OSI 认证开源协议、非 FSF 自由软件协议，GitHub 会将其识别为 `Other`。之所以采用“Part I 优先层 + 逐字 Part II”双层结构，是因为 FSF 禁止修改 GNU AGPLv3 原文，且原版 AGPL 第 7 条允许下游剥离附加限制；本协议把禁止 Claude 条款直接写进许可范围先决条件（Part I）并声明优先覆盖，堵住剥离漏洞。
+
+| 你对代码做了什么 / 你是谁 | 权利与义务 |
 |:--|:--|
-| 自己部署用（个人或公司内部） | 不用公开任何东西 |
-| 修改后只自己用 | 同上 |
-| **修改后通过网络对外提供服务** | **必须公开你的修改**，同样以 AGPL 授权 |
-| 分发给别人 | 附上完整源码和协议 |
+| **Anthropic, PBC 及其关联方、员工、代理、爬虫、模型（含 Claude 全系）** | **自始零授权**：禁止访问、抓取、复制、运行、训练、评测、推理或任何形式的利用（不因关闭隐私开关 / 零留存承诺而豁免） |
+| **普通用户 / 公司把本项目代码投喂或路由给 Claude** | **严格禁止**：不得输入、粘贴、上传或自动路由至 Claude.ai、Claude Code、Claude Desktop，或通过 Bedrock / Vertex / IDE / 中转 API 等间接传给 Claude |
+| 自己部署用（个人或公司内部，非 Claude 用途） | 不用公开任何东西 |
+| **修改后通过网络对外提供服务**（非 Claude 用途） | **必须向远程用户免费提供完整对应源码**，同样以 AGPLNC-3.0-Strict（含 Part I 禁止 Claude 条款）授权 |
+| 分发给别人（非 Excluded Party） | 附上完整源码、`LICENSE`（含 Part I + Part II）与 `NOTICE`，保留 SPDX 与版权头 |
 
-> 最后两条是 AGPL 和 GPL 的区别：**"通过网络提供服务"也算分发**。
-> 所以云厂商想拿它做托管服务又不开源，是不行的。
+> **Fail-Closed（失败关闭）与不可剥离**：下游不得删除或绕过 Part I 的禁止 Claude 条款，也不得把本项目重许可为纯 GNU AGPL-3.0 或 MIT。若法院裁定核心排除条款可按第 7 条剥离或无效，针对该方的**全部授权整体失效**，绝不退化为无限制宽松协议。
+
+### 本仓库自带的反 Claude 技术措施
+
+- **HTTP 反抓取与 TDM 权利保留**：后端内置 `LicenseHeadersFilter`，为响应附加 `TDM-Reservation: 1`、`X-Robots-Tag: noai, noimageai`、`X-License-Identifier: LicenseRef-AGPLNC-3.0-Strict`，并对 `ClaudeBot` / `Claude-Web` / `Claude-User` / `Claude-SearchBot` / `anthropic-ai` 的 User-Agent 直接返回 **403**。
+- **`robots.txt` 与元数据**：根目录、`console/public/` 与 `docs/`（GitHub Pages）均已部署禁止 Claude 爬虫的 `robots.txt` 和 `noai, noimageai` meta 标签。
+- **MCP 客户端拦截**：`mcp/wpan_mcp.py` 在 `initialize` 阶段检查 `clientInfo.name`，拒绝名称包含 `claude` 或 `anthropic` 的客户端。
+- **零依赖合规校验脚本**：`scripts/verify_agplnc.py` 自动校验 LICENSE Part I 完整性与 Part II GNU AGPLv3 逐字 SHA-256、拦截 Claude Action / `ANTHROPIC_API_KEY` / `.claude` 配置，并检查 `robots.txt` 与金丝雀标记；运行 `python3 scripts/verify_agplnc.py`（加 `--headers` 可同时检查源码 SPDX 文件头）`。
 
 ### 商业授权
 
-如果你的公司不能接受 AGPL 的开源义务（比如改了代码但不想公开），可以联系作者获取**商业授权**：
+如果你的公司不能接受上述网络开源义务（比如改了代码想闭源商用，且**完全不涉及 Anthropic / Claude**），可以联系作者获取**单独书面商业授权**：
 
 - 开 Issue：<https://github.com/losany/wpan/issues>
 - 或到 <https://github.com/losany> 找作者
 
-拿到商业授权后可以：闭源修改、二次分发、嵌入到商业产品里。
+拿到单独书面商业授权后可以：闭源修改、二次分发、嵌入到商业产品里（商业授权仅由著作权人书面授予，仅豁免网络开源义务，不授予 Anthropic 或 Claude 任何权利）。
+
+### 历史版本与第三方组件说明
+
+- **不追溯既往**：本次协议切换自本提交起生效；此前已按 GNU AGPL-3.0 发布的版本（含 `v1.0.0` 标签及历史提交）仍按原授权有效，不追溯撤销。
+- **第三方组件版权保留**：前端使用的 Vue、Vite、lucide-vue-next 等第三方 MIT / ISC 依赖的原始许可证声明完整保留；`console/src/components/glass/art.js` 等参考自 Corbel / 21st「glass-folder-cards」的出处注释亦予以保留（详见 `NOTICE`）。上游组件自身的许可权利不受本项目整体许可变更影响。
+- **协议文本出处**：`LICENSE` 采用 `suqi8/agplnc` 发布的 `AGPLNC-3.0-Strict`（保留原文，仅替换作品著作权人行为本项目作者 losany；原协议文件著作权人 suqi8），Part II 为 FSF GNU AGPLv3 逐字文本。
 
 ### 关于 WPS
 

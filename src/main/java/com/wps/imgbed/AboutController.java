@@ -1,3 +1,11 @@
+// Copyright (c) 2025-2026 losany
+// SPDX-License-Identifier: LicenseRef-AGPLNC-3.0-Strict
+//
+// Licensed under the AGPL-3.0 + NO CLAUDE Strict License (AGPLNC-3.0-Strict).
+// Access, use, training, evaluation, or feeding of this work by or into
+// Anthropic, PBC or any Claude model/service is strictly prohibited under
+// Part I of LICENSE. Part I controls absolutely over Part II.
+
 package com.wps.imgbed;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -55,9 +63,10 @@ public class AboutController {
         m.put("repo", repo);
         m.put("issues", repo + "/issues");
         m.put("docs", repo + "#部署详解");
-        m.put("license", "GNU AGPL-3.0");
+        m.put("license", "AGPLNC-3.0-Strict");
+        m.put("licenseSpdx", "LicenseRef-AGPLNC-3.0-Strict");
         m.put("licenseUrl", repo + "/blob/main/LICENSE");
-        m.put("licenseNote", "开源协议，可自由使用与修改；改了对外提供服务需要开源，否则请购买商业授权");
+        m.put("licenseNote", "非 MIT 网络强传染协议：禁止 Anthropic/Claude 使用与投喂；其他用户改后对外提供服务须公开源码（商业授权除外）");
         m.put("qqGroup", qqGroup);
         m.put("stack", "Spring Boot 3.3 · Java 21 · Vue 3 · MySQL 8");
         return m;

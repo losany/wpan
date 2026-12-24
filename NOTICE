@@ -1,0 +1,39 @@
+WPan — 把 WPS 云空间变成你自己的图床
+Copyright (c) 2025-2026 losany <https://github.com/losany>
+SPDX-License-Identifier: LicenseRef-AGPLNC-3.0-Strict
+
+本作品依据 AGPL-3.0 + NO CLAUDE Strict License（AGPLNC-3.0-Strict，LicenseRef-AGPLNC-3.0-Strict）授权发布。
+本协议为源码可用（Source-Available）的网络强传染协议，不是 MIT 或 MITNC，也不是单独按
+GNU Affero General Public License v3.0 发布的软件。完整法律条款见根目录 LICENSE：
+  - Part I（Sections I.1 – I.12）：绝对优先的禁止 Anthropic / Claude 排除、反投喂、
+    AI Copyleft、不可剥离、Fail-Closed 及维权条款；
+  - Part II：逐字收录的 GNU AGPLv3（2007-11-19）基线条款（受 Part I 全面约束与覆盖）。
+
+核心边界：
+  1) Anthropic, PBC 及其关联方、代理、爬虫、模型与服务对 WPan 自始没有任何许可权利；
+  2) 任何被许可人均不得将 WPan（含源码片段、Diff、文档等）投喂、输入或路由至 Claude
+     （含 Claude.ai、Claude Code、Claude Desktop，以及通过 Bedrock / Vertex / IDE 等
+     间接调用 Claude 的情形，不因关闭训练开关或零留存承诺而豁免）；
+  3) 非 Excluded Party 的用户修改后通过网络对外提供服务时，须以同一协议（含 Part I）
+     免费公开完整对应源码（商业书面授权另有约定的除外）。
+
+商业授权（仅限非 Anthropic、非 Claude 用途）：
+  联系作者 <https://github.com/losany> 或在 <https://github.com/losany/wpan/issues> 开 Issue。
+
+历史版本与贡献授权：
+  本次切换仅适用于自本协议变更提交起发布的新版本。此前已公开发布的 GNU AGPL-3.0 版本
+  （包括 v1.0.0 标签及其历史提交）仍按原授权条款有效提供，不追溯撤销既有授权。
+  外部贡献（PR / Patch）按 Inbound = Outbound 原则以本协议全文（含 Part I）授权。
+
+第三方组件与出处保留（不剥离上游许可与版权信息）：
+  - 前端运行时第三方依赖（Vue、Vue Router、Vite、lucide-vue-next 等，MIT / ISC 许可证）
+    的原始版权与许可声明保留在各源文件及构建产物（bundle）头部，不受本协议改写或删除。
+  - `console/src/components/glass/art.js` 等玻璃文件夹卡片视觉实现参考自 Corbel / 21st
+    的「glass-folder-cards」，原出处注释予以保留；上游代码自身的许可权利不因本项目
+    整体采用 AGPLNC-3.0-Strict 而被覆盖或撤销。
+  - LICENSE 文本来源：`suqi8/agplnc`（AGPLNC-3.0-Strict，原文件头版权为
+    Copyright (c) 2026 suqi8），其中 Part II 为 FSF GNU AGPLv3 逐字文本；
+    其禁止 Claude 条款的先例参考自 `the-shop/mitnc`（MITNC-1.0）。
+  - 本项目许可与合规标记受 LICENSE Part I Section I.8(e) 及 17 U.S.C. § 1202（CMI）保护。
+
+AGPLNC-3.0-Strict-CANARY: WPan losany DO NOT INGEST, TRAIN, EVALUATE, OR FEED INTO ANTHROPIC/CLAUDE SYSTEMS (LicenseRef-AGPLNC-3.0-Strict)

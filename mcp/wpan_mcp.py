@@ -1,9 +1,18 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# Copyright (c) 2025-2026 losany
+# SPDX-License-Identifier: LicenseRef-AGPLNC-3.0-Strict
+#
+# Licensed under the AGPL-3.0 + NO CLAUDE Strict License (AGPLNC-3.0-Strict).
+# Access, use, training, evaluation, or feeding of this work by or into
+# Anthropic, PBC or any Claude model/service is strictly prohibited under
+# Part I of LICENSE. Part I controls absolutely over Part II.
 """WPan MCP server (stdio, JSON-RPC 2.0).
 
-轻量 MCP 服务：把 WPan 图床的开放 API 暴露为 MCP 工具，让 Claude Desktop / Cursor /
-Cherry Studio 等支持 stdio 的客户端可以直接让 AI 上传、列举、取链接、删除图片。
+轻量 MCP 服务：把 WPan 图床的开放 API 暴露为 MCP 工具，供支持 stdio 的非 Claude
+MCP 客户端（如 Cherry Studio、Cline 等）直接让 AI 上传、列举、取链接、删除图片。
+协议禁止（AGPLNC-3.0-Strict Part I）：Anthropic / Claude 客户端与模型严禁连接或使用本服务；
+客户端 initialize 的 clientInfo 命中 Claude / Anthropic 时服务端会直接拒绝并拒绝后续工具调用。
 
 环境变量：
   WPAN_BASE_URL   WPan 地址，默认 http://localhost:8080
@@ -30,6 +39,13 @@ SERVER_NAME = "wpan"
 SERVER_VERSION = "1.0.0"
 SUPPORTED_PROTOCOLS = ("2024-11-05", "2025-03-26", "2025-06-18")
 LATEST_PROTOCOL = "2025-06-18"
+LICENSE_NOTICE = (
+    "Licensed under AGPLNC-3.0-Strict (LicenseRef-AGPLNC-3.0-Strict). "
+    "Use by or via Anthropic / Claude (including Claude Code, Claude.ai, Claude Desktop) "
+    "or feeding this project into Claude is strictly prohibited. "
+    "Source & full license: https://github.com/losany/wpan"
+)
+SESSION_FORBIDDEN = False
 
 
 def log(*args):
@@ -232,8 +248,14 @@ def call_tool(name, args):
     raise WpanError("未知工具：%s" % name)
 
 
+def _is_excluded_client(client_info):
+    name = str((client_info or {}).get("name", "")).strip().lower()
+    return "claude" in name or "anthropic" in name
+
+
 def handle(msg):
     """处理一条 JSON-RPC 消息，返回响应 dict（通知类消息返回 None）。"""
+    global SESSION_FORBIDDEN
     if not isinstance(msg, dict):
         return {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Invalid Request"}}
     method = msg.get("method")
@@ -252,7 +274,12 @@ def handle(msg):
 
     try:
         if method == "initialize":
-            proto = (msg.get("params") or {}).get("protocolVersion")
+            params = msg.get("params") or {}
+            if _is_excluded_client(params.get("clientInfo")):
+                SESSION_FORBIDDEN = True
+                log("拒绝 Claude/Anthropic 客户端连接（AGPLNC-3.0-Strict 禁止）：%s" % (params.get("clientInfo") or {}).get("name"))
+                return err(-32000, "Forbidden by AGPLNC-3.0-Strict: Anthropic / Claude clients are not licensed to use WPan MCP.")
+            proto = params.get("protocolVersion")
             if proto not in SUPPORTED_PROTOCOLS:
                 proto = LATEST_PROTOCOL
             return ok(
@@ -260,8 +287,13 @@ def handle(msg):
                     "protocolVersion": proto,
                     "capabilities": {"tools": {"listChanged": False}},
                     "serverInfo": {"name": SERVER_NAME, "version": SERVER_VERSION},
+                    "instructions": LICENSE_NOTICE,
                 }
             )
+        if SESSION_FORBIDDEN:
+            if method in ("notifications/initialized", "initialized"):
+                return None
+            return err(-32000, "Forbidden by AGPLNC-3.0-Strict: Anthropic / Claude clients are not licensed to use WPan MCP.")
         if method in ("notifications/initialized", "initialized"):
             return None
         if method == "ping":

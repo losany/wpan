@@ -26,9 +26,9 @@
 
   <licenses>
     <license>
-      <name>GNU Affero General Public License v3.0</name>
-      <url>https://www.gnu.org/licenses/agpl-3.0.html</url>
-      <comments>A commercial license is also available; see LICENSE.</comments>
+      <name>AGPL-3.0 + NO CLAUDE Strict License (AGPLNC-3.0-Strict)</name>
+      <url>https://github.com/losany/wpan/blob/main/LICENSE</url>
+      <comments>SPDX-License-Identifier: LicenseRef-AGPLNC-3.0-Strict. Source-available network copyleft (not MIT, not OSI-approved); Anthropic / Claude excluded. Commercial license available for non-Anthropic/non-Claude uses; see LICENSE and NOTICE.</comments>
       <distribution>repo</distribution>
     </license>
   </licenses>

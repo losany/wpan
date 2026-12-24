@@ -1,3 +1,13 @@
+<!--
+Copyright (c) 2025-2026 losany
+SPDX-License-Identifier: LicenseRef-AGPLNC-3.0-Strict
+
+Licensed under the AGPL-3.0 + NO CLAUDE Strict License (AGPLNC-3.0-Strict).
+Access, use, training, evaluation, or feeding of this work by or into
+Anthropic, PBC or any Claude model/service is strictly prohibited under
+Part I of LICENSE. Part I controls absolutely over Part II.
+-->
+
 <template>
   <Teleport to="body">
     <div v-if="open" class="ab-mask" @mousedown.self="close">
@@ -107,7 +117,9 @@ watch(() => props.open, async (v) => {
   if (!v || info.value.repo) return
   try { info.value = await api.about() } catch (e) {
     info.value = { name: 'WPan', version: '1.0.0', author: 'losany',
-      authorUrl: 'https://github.com/losany', repo: 'https://github.com/losany/wpan' }
+      authorUrl: 'https://github.com/losany', repo: 'https://github.com/losany/wpan',
+      license: 'AGPLNC-3.0-Strict', licenseUrl: 'https://github.com/losany/wpan/blob/main/LICENSE',
+      licenseNote: '禁止 Anthropic/Claude 使用与投喂（非 MIT 协议）' }
   }
 })
 </script>

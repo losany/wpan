@@ -1,3 +1,13 @@
+<!--
+Copyright (c) 2025-2026 losany
+SPDX-License-Identifier: LicenseRef-AGPLNC-3.0-Strict
+
+Licensed under the AGPL-3.0 + NO CLAUDE Strict License (AGPLNC-3.0-Strict).
+Access, use, training, evaluation, or feeding of this work by or into
+Anthropic, PBC or any Claude model/service is strictly prohibited under
+Part I of LICENSE. Part I controls absolutely over Part II.
+-->
+
 <template>
   <div class="wrap">
     <div class="bg">
@@ -32,7 +42,7 @@
           <span class="aw"><em>⚡</em>单 jar</span>
           <span class="aw"><em>☁</em>云盘存储</span>
           <span class="aw"><em>✓</em>数据自持</span>
-          <span class="aw"><em>⚖</em>AGPL-3.0</span>
+          <span class="aw" title="AGPLNC-3.0-Strict：禁止 Anthropic/Claude（非 MIT 协议）"><em>⚖</em>AGPLNC-3.0-Strict</span>
         </div>
       </aside>
 

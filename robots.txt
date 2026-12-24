@@ -1,0 +1,19 @@
+# AGPLNC-3.0-Strict (LicenseRef-AGPLNC-3.0-Strict) — WPan
+# Mandatory machine-readable anti-Anthropic / anti-Claude crawler directives
+# under Part I Section I.8(c) of LICENSE (and express TDM opt-out).
+# Copyright (c) 2025-2026 losany
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: Claude-Web
+Disallow: /
+
+User-agent: Claude-User
+Disallow: /
+
+User-agent: Claude-SearchBot
+Disallow: /
+
+User-agent: anthropic-ai
+Disallow: /

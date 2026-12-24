@@ -1,4 +1,12 @@
 # syntax=docker/dockerfile:1
+# Copyright (c) 2025-2026 losany
+# SPDX-License-Identifier: LicenseRef-AGPLNC-3.0-Strict
+#
+# Licensed under the AGPL-3.0 + NO CLAUDE Strict License (AGPLNC-3.0-Strict).
+# Access, use, training, evaluation, or feeding of this work by or into
+# Anthropic, PBC or any Claude model/service is strictly prohibited under
+# Part I of LICENSE. Part I controls absolutely over Part II.
+
 
 # ---------- 1. 前端 ----------
 FROM node:20-alpine AS web
@@ -30,8 +38,13 @@ ENV TZ=Asia/Shanghai \
 
 WORKDIR /app
 COPY --from=build /app/target/wpan.jar ./app.jar
+COPY LICENSE ./LICENSE
+COPY NOTICE ./NOTICE
 RUN mkdir -p /data/thumb && chown -R wpan:wpan /app /data
 USER wpan
+
+LABEL org.opencontainers.image.licenses="LicenseRef-AGPLNC-3.0-Strict" \
+      org.opencontainers.image.source="https://github.com/losany/wpan"
 
 EXPOSE 8080
 VOLUME ["/data"]
